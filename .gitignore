@@ -5,3 +5,5 @@ out/
 *.log
 Thumbs.db
 .claude/
+/assets/
+/images/
