@@ -30,6 +30,18 @@
     if (this.activeReminder) return;
     this._setTimer('reminderQueue', () => this._flushReminders(), 300);
   };
+  proto._updateReminderActionLabels = function () {
+    const actions = this._reminderActions;
+    if (!actions || !window.DesktopPetI18n) return;
+    const acceptedBtn = actions.querySelector('[data-reminder-action="accepted"]');
+    if (!acceptedBtn) return;
+    const types = this.activeReminder?.types || [];
+    let key = 'upgrade.accepted';
+    if (types.length > 1) key = 'upgrade.acceptedCombined';
+    else if (types[0] === 'healthWater') key = 'upgrade.acceptedWater';
+    else if (types[0] === 'healthBreak') key = 'upgrade.acceptedBreak';
+    acceptedBtn.textContent = window.DesktopPetI18n.t(key);
+  };
   proto._flushReminders = function () {
     if (this.activeReminder || !this._pendingReminders.length || this.isPaused || this.isQuiet()) return;
     if (this.isDragging || this._introPhase || this._spritesReady === false) {
@@ -38,13 +50,20 @@
     const types = this._pendingReminders.splice(0).filter(type => this.reminderEnabled[type] !== false);
     if (!types.length) return;
     this.hideBubble(true);
-    this.activeReminder = { types };
+    this.stopLaserToy?.(true); this._clearPeek?.(); this._cancelGravityDrop?.();
+    if (this._musicDancing) window.petMusic?.leave?.();
+    this.activeReminder = { types, spriteState: this.sprite?.nextReminderState?.(types) || 'reminding' };
     this._clearTimer('state'); this._clearTimer('reaction'); this._clearTimer('seek');
     this.sprite?.setFlip(this._facingLeft);
     const show = () => {
       this.setState('reminding');
-      const text = types.length > 1 ? window.DesktopPetI18n.t('upgrade.combined') : pickRandom(this._getTexts()[types[0]]);
+      const texts = this._getTexts();
+      const isZh = !window.DesktopPetI18n?.getLanguage || window.DesktopPetI18n.getLanguage() === 'zh-CN';
+      const text = types.length > 1
+        ? (isZh && texts.healthCombined?.length ? pickRandom(texts.healthCombined) : window.DesktopPetI18n.t('upgrade.combined'))
+        : pickRandom(texts[types[0]]);
       this.showBubble(text, true);
+      this._updateReminderActionLabels();
       this._reminderActions?.classList.remove('hidden');
       this._positionBubble();
       this._setTimer('reminderTimeout', () => this.resolveReminder('skipped'), 30000);
@@ -75,14 +94,55 @@
         this._cycleHealthTimer(spec.timer, this[spec.interval], type);
       }
     }
-    this.hideBubble();
     const finish = () => {
       this.setState('idle');
       this.scheduleNextAction(); this._startSeekAttention();
       this._setTimer('reminderQueue', () => this._flushReminders(), 800);
-      window.petAPI.setIgnoreMouseEvents(true);
+      window.petAPI?.setIgnoreMouseEvents?.(true);
     };
-    if (this.mode === 'reminder') this._popOutAfterReminder(finish); else finish();
+    const closeAfter = () => {
+      this.hideBubble();
+      if (this.mode === 'reminder') this._popOutAfterReminder(finish); else finish();
+    };
+    if (action === 'accepted') {
+      const texts = this._getTexts();
+      const pool = texts.encourage || texts.companionEncourage;
+      const praise = pool && pool.length ? pickRandom(pool) : null;
+      const celebrateMs = Math.max(2200, this.sprite?.duration?.('happy') || 1600);
+      this.setState('happy');
+      this._expressionUntil = Date.now() + celebrateMs;
+      if (praise) {
+        this.showBubble(praise, true);
+        this._setTimer('bubble', () => this.hideBubble(), celebrateMs);
+      } else {
+        this.hideBubble();
+      }
+      this._setTimer('state', closeAfter, celebrateMs);
+      return;
+    }
+    closeAfter();
+  };
+  proto.handleNaturalBreak = function (idleSeconds) {
+    if (this.isPaused || this.isQuiet() || this._systemSuspended) return;
+    if (this.reminderEnabled.healthBreak === false) return;
+    const spec = kinds.healthBreak;
+    this._pendingReminders = (this._pendingReminders || []).filter(item => item !== 'healthBreak');
+    this._clearTimer(spec.timer);
+    this._reminderDue = this._reminderDue || {};
+    this._reminderDue.healthBreak = Date.now() + this[spec.interval];
+    this._cycleHealthTimer(spec.timer, this[spec.interval], 'healthBreak');
+    if (this.activeReminder || this.mode !== 'companion' || this.isDragging || this._introPhase || this._musicDancing) return;
+    const welcome = window.DesktopPetI18n?.t('upgrade.naturalBreakWelcome');
+    if (welcome) {
+      this._clearTimer('state');
+      this.setState('happy');
+      this.showBubble(welcome, true);
+      this._setTimer('state', () => {
+        this.hideBubble();
+        this.setState('idle');
+        this.scheduleNextAction();
+      }, 3000);
+    }
   };
   proto.dismissReminder = function () { this.resolveReminder('skipped'); };
   proto.setReminderEnabled = function (type, enabled) {

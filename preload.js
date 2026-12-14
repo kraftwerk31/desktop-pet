@@ -1,6 +1,14 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('petAPI', {
+  getMusicStatus: () => ipcRenderer.invoke('music-status'),
+  getPersonalitySprites: () => ipcRenderer.invoke('get-personality-sprites'),
+  configureMusic: enabled => ipcRenderer.invoke('music-configure', enabled),
+  onMusicStatus: callback => {
+    const listener = (_event, data) => callback(data);
+    ipcRenderer.on('music-status', listener);
+    return () => ipcRenderer.removeListener('music-status', listener);
+  },
   initializeSettings: (legacy) => ipcRenderer.invoke('initialize-settings', legacy),
   setMode: (mode) => ipcRenderer.invoke('set-mode', mode),
   selectDisplay: (id) => ipcRenderer.invoke('select-display', id),
@@ -8,6 +16,8 @@ contextBridge.exposeInMainWorld('petAPI', {
   onDisplaysChanged: (callback) => ipcRenderer.on('displays-changed', (_event, data) => callback(data)),
   onSuspend: (callback) => ipcRenderer.on('system-suspend', () => callback()),
   onResume: (callback) => ipcRenderer.on('system-resume', () => callback()),
+  onUserReturnedFromIdle: (callback) => ipcRenderer.on('user-returned-from-idle', (_event, data) => callback(data)),
+  onStartLaserToy: (callback) => ipcRenderer.on('start-laser-toy', () => callback()),
   // Renderer → Main
   setIgnoreMouseEvents: (ignore) => ipcRenderer.send('set-ignore-mouse-events', ignore),
   setFocusable: (focusable) => ipcRenderer.send('set-focusable', focusable),

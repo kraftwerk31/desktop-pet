@@ -135,15 +135,17 @@
       case 'edge-explore':  this._wanderEdge(); break;
       case 'vertical-hop':  this._wanderVerticalHop(); break;
       case 'top-walk':      this._wanderTopWalk(); break;
+      case 'peek':          this._wanderPeek(); break;
     }
   };
 
   proto._pickRoute = function () {
     var r = Math.random();
-    if (r < 0.55) return 'horizontal';
-    if (r < 0.70) return 'corner';
-    if (r < 0.80) return 'edge-explore';
-    if (r < 0.90) return 'vertical-hop';
+    if (r < 0.48) return 'horizontal';
+    if (r < 0.62) return 'corner';
+    if (r < 0.74) return 'edge-explore';
+    if (r < 0.84) return 'vertical-hop';
+    if (r < 0.92) return 'peek';
     return 'top-walk';
   };
 
@@ -259,6 +261,30 @@
           this.scheduleNextAction();
         });
       }, duration);
+    });
+  };
+
+  // --- Route: peek sideways from left/right screen edge ---
+  proto._wanderPeek = function () {
+    var fromLeft = Math.random() < 0.5;
+    var edgeX = fromLeft ? this.minX : this.maxX;
+    var peekY = Math.max(this.minY + 40, Math.min(this.maxY - 60, this.screenHeight * (0.28 + Math.random() * 0.35)));
+    var texts = this._getTexts();
+
+    this.walkToPoint(edgeX, peekY, () => {
+      this._facingLeft = !fromLeft;
+      this.sprite?.setFlip(this._facingLeft);
+      this.setState('stopping');
+      this.character?.classList?.add(fromLeft ? 'peek-left' : 'peek-right');
+      var pool = (texts.nearbyGreet || []).concat(texts.lookAround || []);
+      var line = pool.length ? pickRandom(pool) : '👀';
+      this._bubbleThen(line, true, 3200, () => {
+        this._clearPeek?.();
+        this.setState('idle');
+        this._returnToGround(() => {
+          this.scheduleNextAction();
+        });
+      });
     });
   };
 

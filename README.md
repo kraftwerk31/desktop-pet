@@ -32,6 +32,15 @@ I don't know how to code; I rely entirely on "Vibe Coding" to get things done.
 - npm run build：标准 Windows 安装包。
 - npm run build:local：用于本机的无签名构建，跳过 Windows 可执行文件资源编辑，避免工具解压时的符号链接权限问题；程序 EXE 的图标/版本资源可能保留 Electron 默认值。
 
-安装包名称为 Desktop-Pet-GIF-Setup-0.4.0.exe，位于 dist。运行免安装目录时需保留 dist/win-unpacked 整个目录，不能只复制其中一个 EXE。
+运行标准安装包构建命令后，会在 dist 生成 Desktop-Pet-GIF-Setup-0.4.0.exe。当前日常测试使用下方的固定免安装 EXE。运行免安装目录时需保留 dist/win-unpacked 整个目录，不能只复制其中一个 EXE。
 
 自动验证覆盖 GIF 资源加载、四语言按钮、两种窗口尺寸、设置重新加载，以及模拟的显示器插拔。真实多屏混合缩放、系统鼠标穿透、开机启动和物理休眠仍需目标电脑体验确认。应用日常存档与测试存档隔离；测试不修改 GitHub 远端。
+
+
+### 固定 EXE 测试入口
+
+- 双击 `dist/Desktop-Pet.exe` 运行最新打包的免安装版，可单独复制这个文件到另一台 Windows 电脑。
+- 修改源码后，先从托盘退出正在运行的猫咪，再双击 `rebuild-and-run.cmd`。脚本依次运行回归测试、Electron 交互测试、重新打包并启动同名 EXE；失败时停止并显示错误。
+- 已打包的 EXE 不会自动读取新的源码，每次修改后需要重新打包。本机打包需要 Node.js 和项目的 node_modules；使用 EXE 的电脑不需要这些。
+- `npm run build:portable` 只打包；`npm run package:test` 测试并打包。固定输出为 `dist/Desktop-Pet.exe`。
+- 喝水提醒轮换三张大头猫，休息提醒轮换四张走路猫；两者合并时使用走路猫。

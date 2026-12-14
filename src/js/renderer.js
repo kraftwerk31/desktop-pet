@@ -124,6 +124,7 @@
   window.petAPI.setLanguage(i18n.getLanguage());
   var pet = new PetEngine(container, character, saved);
   await pet.ready;
+  window.petAPI.getPersonalitySprites?.().then(map => pet.sprite?.loadPersonalityOverrides?.(map)).catch(() => {});
 
   if (saved.breakInterval != null && breakSlider) {
     breakSlider.value = saved.breakInterval;
@@ -345,6 +346,7 @@
   }
   function refreshQuietText() {
     document.getElementById('quiet-toggle').textContent = i18n.t('upgrade.' + (pet.isQuiet() ? 'quietEnd' : 'quietStart'));
+    const laserBtn = document.getElementById('laser-toggle'); if (laserBtn) laserBtn.textContent = i18n.t('upgrade.laserBtn');
     document.getElementById('quiet-status').textContent = pet.isQuiet() ? i18n.t('upgrade.quietRemaining', { n: Math.ceil((pet.quietUntil - Date.now()) / 60000) }) : i18n.t('upgrade.quietHelp');
   }
   function refreshUpgradeText() {
@@ -354,6 +356,7 @@
     const actions = document.getElementById('reminder-actions');
     actions.setAttribute('aria-label', i18n.t('upgrade.actions'));
     actions.querySelectorAll('button').forEach(button => { button.textContent = i18n.t('upgrade.' + button.dataset.reminderAction); });
+    pet._updateReminderActionLabels?.();
     document.querySelectorAll('.reminder-enable').forEach(input => { input.setAttribute('aria-label', i18n.t('upgrade.' + (input.dataset.reminderType === 'healthBreak' ? 'enabledBreak' : 'enabledWater'))); });
     [breakSlider, waterSlider].forEach(input => input.setAttribute('aria-label', i18n.t('upgrade.interval')));
     refreshQuietText();
@@ -402,16 +405,23 @@
   document.getElementById('quiet-toggle').addEventListener('click', () => {
     pet.setQuiet(pet.isQuiet() ? 0 : 60); saveSettings({ quietUntil: pet.quietUntil }); refreshUpgradeText();
   });
+  document.getElementById('laser-toggle')?.addEventListener('click', () => {
+    closeSettings();
+    pet.startLaserToy?.(15000);
+  });
   const clock = setInterval(() => {
     if (pet.quietUntil && !pet.isQuiet()) { pet.setQuiet(0); saveSettings({ quietUntil: 0 }); }
     if (!settingsPanel.classList.contains('hidden')) { refreshStats(); refreshQuietText(); }
   }, 1000);
   window.addEventListener('beforeunload', () => clearInterval(clock));
   window.addEventListener('keydown', event => { if (event.key === 'Escape') closeSettings(); });
-  window.petAPI.onSuspend(() => { pet.growth.endSession(); pet._clearAllTimers(); pet.hideBubble(true); pet._reminderActions.classList.add('hidden'); });
-  window.petAPI.onResume(() => { pet.growth.startSession(); pet.growth.ensureDay(); pet._reminderDue = {}; pet.switchMode(pet.mode); refreshUpgradeText(); });
+  window.petAPI.onSuspend(() => { pet._systemSuspended = true; pet.growth.endSession(); pet._clearAllTimers(); pet.hideBubble(true); pet._reminderActions.classList.add('hidden'); });
+  window.petAPI.onResume(() => { pet._systemSuspended = false; pet.growth.startSession(); pet.growth.ensureDay(); pet._reminderDue = {}; pet.switchMode(pet.mode); refreshUpgradeText(); });
+  window.petAPI.onUserReturnedFromIdle?.(data => { pet.handleNaturalBreak?.(data?.idleSeconds); });
+  window.petAPI.onStartLaserToy?.(() => { closeSettings(); pet.startLaserToy?.(15000); });
   refreshUpgradeText();
 
   // --- Expose for debugging ---
   window.pet = pet;
+  window.petMusic = new PetMusic(pet);
 })();

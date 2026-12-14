@@ -747,3 +747,148 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .reminder-actions button { min-height: 34px; }
 
 #settings-status:empty { display: none; }
+
+#music-motion { width:100%; height:100%; transform-origin:50% 90%; position:relative; }
+#music-canvas { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; transform-origin:center bottom; transform:translateY(var(--action-y, 0px)) scaleX(var(--facing, 1)) scale(var(--action-scale, 1)); }
+#music-canvas.hidden { display:none; }
+#music-note { position:absolute; right:8px; top:12px; color:#b76b42; font-size:25px; pointer-events:none; transition:transform 0.08s ease-out; }
+#music-note.hidden { display:none; }
+#music-bars { position:absolute; left:50%; bottom:2px; transform:translateX(-50%); display:flex; align-items:flex-end; gap:3px; height:14px; pointer-events:none; z-index:4; }
+#music-bars.hidden { display:none; }
+#music-bars span { width:3px; height:4px; border-radius:2px; background:rgba(183,107,66,0.78); transition:height 0.06s linear; }
+.music-settings { border-radius:12px; background:rgba(212,165,116,.10); padding:12px; }
+#music-intensity { width:100%; margin-top:8px; accent-color:#b76b42; }
+#music-intensity-label { font-size:12px; }
+
+/* ========== TIER 1: VFX, PHYSICS, PEEK & LASER TOY ========== */
+#vfx-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+  overflow: hidden;
+}
+.vfx-particle {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+  font-size: 16px;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  will-change: transform, opacity;
+}
+.vfx-float {
+  animation: vfx-float-up 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes vfx-float-up {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+  20% { opacity: 1; transform: translate(calc(-50% + var(--vfx-dx) * 0.25), calc(-50% + var(--vfx-dy) * 0.25)) scale(1.1); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--vfx-dx)), calc(-50% + var(--vfx-dy))) scale(0.85); }
+}
+.vfx-pop {
+  font-size: 22px;
+  animation: vfx-comic-pop 0.95s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+@keyframes vfx-comic-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3) rotate(-14deg); }
+  30% { opacity: 1; transform: translate(-50%, calc(-50% - 14px)) scale(1.25) rotate(8deg); }
+  75% { opacity: 1; transform: translate(-50%, calc(-50% - 20px)) scale(1) rotate(0deg); }
+  100% { opacity: 0; transform: translate(-50%, calc(-50% - 28px)) scale(0.8); }
+}
+.vfx-zzz {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--m-orange-dark);
+  text-shadow: 0 1px 4px rgba(255, 255, 255, 0.9);
+  animation: vfx-zzz-rise 1.2s ease-out forwards;
+}
+@keyframes vfx-zzz-rise {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.6) rotate(-8deg); }
+  25% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(calc(-50% + 18px), calc(-50% - 54px)) scale(1.25) rotate(10deg); }
+}
+.vfx-paw {
+  font-size: 13px;
+  opacity: 0.48;
+  animation: vfx-paw-fade 1.35s ease-out forwards;
+}
+@keyframes vfx-paw-fade {
+  0% { opacity: 0.5; transform: translate(-50%, -50%) scale(0.9); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(0.65); }
+}
+.vfx-dust {
+  font-size: 12px;
+  animation: vfx-float-up 0.65s ease-out forwards;
+}
+
+/* State micro-transition & gravity landing squash-and-stretch */
+#pet-character.state-pop {
+  animation: pet-state-pop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: 50% 95%;
+}
+@keyframes pet-state-pop {
+  0% { transform: scale(0.95, 1.05); }
+  50% { transform: scale(1.05, 0.95); }
+  100% { transform: scale(1, 1); }
+}
+#pet-character.landing-squash {
+  animation: pet-landing-squash 0.36s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform-origin: 50% 98%;
+}
+@keyframes pet-landing-squash {
+  0% { transform: scale(0.92, 1.10); }
+  35% { transform: scale(1.16, 0.84); }
+  70% { transform: scale(0.97, 1.04); }
+  100% { transform: scale(1, 1); }
+}
+
+/* Screen-edge peeking poses */
+#pet-character.peek-left {
+  transform: translateX(-38%) rotate(84deg);
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+#pet-character.peek-right {
+  transform: translateX(38%) rotate(-84deg);
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Laser pointer cat toy stage */
+#laser-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  cursor: none;
+  pointer-events: auto;
+}
+#laser-stage.hidden { display: none; }
+#laser-dot {
+  position: fixed;
+  width: 76px;
+  height: 76px;
+  transform: translate(-26px, -62px);
+  transform-origin: 64px 14px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 6px rgba(74, 63, 53, 0.25));
+  transition: transform 0.06s linear;
+}
+#wand-dangle {
+  transform-origin: 40px 42px;
+  animation: wand-feather-sway 0.7s ease-in-out infinite alternate;
+}
+@keyframes wand-feather-sway {
+  0% { transform: rotate(-10deg); }
+  100% { transform: rotate(12deg); }
+}
+#laser-hint {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(74, 63, 53, 0.82);
+  color: #fff;
+  font-size: 12px;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}

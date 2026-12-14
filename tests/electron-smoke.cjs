@@ -5,6 +5,9 @@ const output=path.resolve('out/verification');fs.mkdirSync(output,{recursive:tru
 app.setPath('userData',path.join(output,'test-profile'));
 let mode='reminder';let win;const errors=[];
 const state=()=>({mode,displayId:1,autoStart:false,displays:[{id:1,label:'测试屏幕'}]});
+ipcMain.handle('music-status',()=>({enabled:false,playing:false,status:'disabled'}));
+ipcMain.handle('get-personality-sprites',()=>({clingy:{},tsundere:{},energetic:{},dramatic:{}}));
+ipcMain.handle('music-configure',(_event,enabled)=>({enabled,playing:false,status:enabled?'waiting':'disabled'}));
 ipcMain.handle('initialize-settings',()=>state());
 ipcMain.handle('set-mode',(_event,value)=>{mode=value;win.webContents.send('switch-mode',value);return value;});
 ipcMain.handle('select-display',()=>state());ipcMain.handle('auto-start',()=>false);ipcMain.handle('get-auto-start',()=>false);ipcMain.on('set-language',()=>{});
@@ -23,9 +26,50 @@ app.whenReady().then(async()=>{
     for(const [state,asset] of [['idle','idle'],['walking','walk'],['sleeping','sleep'],['reminding','remind'],['sitting','sit'],['drag','drag']]) {
       p.setState(state);await wait(60);check(p.sprite.img.src.includes('/'+asset+'/'),'GIF '+state);check(p.sprite.img.naturalWidth>0,'loaded GIF '+state);
     }
+    for (const [state, asset] of Object.entries(p.sprite._states)) {
+      p.sprite.play(state);await wait(80);
+      check(p.sprite.img.src.includes(asset),'asset path '+state);
+      check(p.sprite.img.complete&&p.sprite.img.naturalWidth>0,'decoded GIF '+state);
+    }
     p.growth.completeIntro();p.switchMode('companion');
+    const music=window.petMusic;
+    const playing={enabled:true,playing:true,status:'playing',source:'audio',audioReady:true,energy:0.7,beat:1};
+    music.receive(playing);await wait(100);
+    check(p.state==='dancing'&&p._musicDancing,'music enters dancing');
+    check(document.getElementById('music-motion').style.transform.includes('rotate'),'music motion visible');
+    p.scheduleNextAction();check(!p._timers.state,'music suppresses wandering');
+    p.isDragging=true;await wait(80);check(!p._musicDancing,'drag preempts dance');
+    p.isDragging=false;music.receive(playing);await wait(80);check(p._musicDancing,'dance resumes after drag');
+    p._showHealthReminder('healthWater');await wait(400);
+    check(!p._musicDancing&&p.state==='reminding','reminder preempts dance');
+    p.resolveReminder('skipped');music.receive(playing);await wait(100);check(p._musicDancing,'dance resumes after reminder');
+    p.setQuiet(60);await wait(80);check(!p._musicDancing&&p.state==='sleeping','quiet preempts dance');
+    p.setQuiet(0);music.receive(playing);await wait(80);
+    music.receive({...playing,playing:false,status:'paused'});await wait(80);
+    check(!p._musicDancing&&p.state==='idle','pause restores idle');
+    check(document.getElementById('music-motion').style.transform==='','pause clears motion');
+    music.receive(playing);await wait(80);p.switchMode('reminder');await wait(80);check(!p._musicDancing,'reminder mode suppresses dance');
+    p.switchMode('companion');music.receive(playing);await wait(80);
+    p._systemSuspended=true;await wait(80);check(!p._musicDancing,'system suspend suppresses dance');p._systemSuspended=false;
+    music.receive({...playing,enabled:false,playing:false,status:'disabled'});await wait(80);
+    p.switchMode('companion');
+    const reminderPaths = {};
+    for (const [type, count] of [['healthWater',3],['healthBreak',4]]) {
+      reminderPaths[type]=[];
+      for(let i=0;i<count;i++) {
+        p._pendingReminders=[type];p._flushReminders();await wait(80);
+        const src=p.sprite.img.src;
+        check(p.sprite.img.complete&&p.sprite.img.naturalWidth>0,'reminder image loaded '+type+i);
+        p.setState('reminding');check(p.sprite.img.src===src,'reminder image stable '+type+i);
+        reminderPaths[type].push(src.split('?')[0]);
+        p.resolveReminder('skipped');
+      }
+      check(new Set(reminderPaths[type]).size===count,'complete rotation '+type);
+    }
+    check(reminderPaths.healthBreak.every(src=>src.includes('/walk/')),'rest uses walking cats');
     p._showHealthReminder('healthBreak');p._showHealthReminder('healthWater');await wait(400);
     check(p.activeReminder.types.length===2,'merge');
+    check(p.sprite.img.src.includes('/walk/'),'combined reminder uses walking cat');
     check(!document.getElementById('reminder-actions').classList.contains('hidden'),'action visibility');
     const before=p.growth.data.totalRemindersAccepted;
     document.querySelector('[data-reminder-action="accepted"]').click();
@@ -46,6 +90,7 @@ app.whenReady().then(async()=>{
     check(p.growth.data.totalRemindersAccepted===before+1,'stats click does not accept');
     await wait(500);p._showHealthReminder('healthBreak');await wait(1000);
     check(!!p.activeReminder,'reminder mode shows reminder');
+    check(p.sprite.img.src.includes('/walk/'),'reminder mode rest uses walking cat');
     document.querySelector('[data-reminder-action="skipped"]').click();await wait(500);
     check(!p.activeReminder&&!p.isPoppedIn,'skip hides reminder');
     document.querySelector('[data-mode="companion"]').click();await wait(100);
@@ -54,7 +99,7 @@ app.whenReady().then(async()=>{
     const r=p.bubble.getBoundingClientRect();check(r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,'bubble bounds');
     document.getElementById('settings-panel').classList.remove('hidden');
     p.container.style.left='350px';p.container.style.top='350px';p._showHealthReminder('healthWater');await wait(400);
-    for(const [lang,label] of [['zh-CN','完成了'],['en','Done'],['ja','できた'],['es','Hecho']]) {
+    for(const [lang,label] of [['zh-CN','喝了一口'],['en','Took a sip'],['ja','ひと口飲んだ'],['es','Di un sorbo']]) {
       const select=document.getElementById('language-select');select.value=lang;select.dispatchEvent(new Event('change'));
       check(document.querySelector('[data-reminder-action="accepted"]').textContent===label,'localized '+lang);
       check(document.documentElement.lang===lang,'document language '+lang);
@@ -93,3 +138,4 @@ app.whenReady().then(async()=>{
  } catch(error){fs.writeFileSync(path.join(output,'smoke-result.json'),JSON.stringify({ok:false,error:error.stack},null,2));app.exit(1);}
 });
 setTimeout(()=>{fs.writeFileSync(path.join(output,'smoke-result.json'),JSON.stringify({ok:false,error:'timeout'}));app.exit(1);},30000);
+

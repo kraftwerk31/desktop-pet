@@ -261,6 +261,7 @@ class PetEngine {
   setPersonality(id) {
     if (!PERSONALITIES[id] || this.personality === id) return;
     this.personality = id;
+    this.sprite?.setPersonality?.(id);
     this.container.classList.remove('personality-clingy', 'personality-tsundere', 'personality-energetic', 'personality-dramatic');
     this.container.classList.add('personality-' + id);
     if (this.activeReminder) return;
@@ -360,7 +361,7 @@ class PetEngine {
   _startSeekAttention() {
     this._clearTimer('seek');
     if (this.positionLocked) return;
-    if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder) return;
+    if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder || this._musicDancing) return;
 
     var behavior = this._getBehavior();
     var checkInterval = (behavior.seekCheckInterval || 10) * 60 * 1000;
@@ -371,7 +372,7 @@ class PetEngine {
 
     this._setTimer('seek', () => {
       if (this.positionLocked) return;
-      if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder) return;
+      if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder || this._musicDancing) return;
       if (Date.now() - this._lastInteractionTime > threshold) {
         var targetX = Math.max(this.minX, Math.min(this._mouseX - 40, this.maxX));
         this.walkTo(targetX, () => {
@@ -401,6 +402,7 @@ class PetEngine {
   switchMode(mode) {
     if (!['companion', 'reminder'].includes(mode)) return;
     if (this._introPhase) { this._introPhase = null; this.growth.completeIntro(); this.container.classList.remove('intro-hint'); }
+    this.stopLaserToy?.(true); this._clearPeek?.(); this._cancelGravityDrop?.();
     if (this.activeReminder) {
       this._pendingReminders.push(...this.activeReminder.types);
       this.activeReminder = null;
@@ -454,7 +456,8 @@ class PetEngine {
   // ========== STATE ==========
 
   setState(newState) {
-    if (this.state === newState) { if (this._spritesReady) this.sprite.play(newState); return; }
+    const reminderSprite = newState === 'reminding' ? (this.activeReminder?.spriteState || 'reminding') : newState;
+    if (this.state === newState) { if (this._spritesReady) this.sprite.play(reminderSprite); return; }
     var wasSleeping = this.state === 'sleeping';
     this.state = newState;
     this._stateEpoch = (this._stateEpoch || 0) + 1;
@@ -463,8 +466,8 @@ class PetEngine {
     // Map internal states to sprite states
     var spriteState = newState;
     if (newState === 'stopping') spriteState = 'idle';
-    if (newState === 'reminding') spriteState = 'reminding';
-    if (newState === 'sitting') spriteState = 'sit';
+    if (newState === 'reminding') spriteState = reminderSprite;
+    if (newState === 'sitting') spriteState = this.sprite?.nextSitState?.() || 'sit';
 
     if (this._spritesReady) {
       this.sprite.play(spriteState);
@@ -472,6 +475,9 @@ class PetEngine {
 
     // CSS class for stopping head tilt
     this.character.classList.remove('head-tilt', 'paw-stretch');
+    if (newState !== 'stopping') this._clearPeek?.();
+    this._triggerStatePop?.(newState);
+    this._syncAmbientVfx?.(newState);
     if (newState === 'stopping') {
       this.character.classList.add('head-tilt');
     }
@@ -495,6 +501,7 @@ class PetEngine {
 
   startDrag(e) {
     if (this.mode !== 'companion' || this.activeReminder) return;
+    this.stopLaserToy?.(true); this._clearPeek?.(); this._cancelGravityDrop?.();
     this.isDragging = true;
     this.dragMoved = false;
     var rect = this.container.getBoundingClientRect();
@@ -523,6 +530,7 @@ class PetEngine {
     var clampedY = Math.max(10, Math.min(e.clientY - this.dragOffsetY, this.screenHeight - this.petHeight - 10));
     this._pendingDragX = clampedX;
     this._pendingDragY = clampedY;
+    this._updateDragSway?.(e.clientX);
     if (!this._dragRaf) {
       this._dragRaf = requestAnimationFrame(() => {
         this.container.style.left = this._pendingDragX + 'px';
@@ -548,20 +556,27 @@ class PetEngine {
       this.growth.recordAnalyticInteraction();
       this.character.style.cursor = 'grab';
       this.character.style.transition = 'transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1)';
+      this._resetDragSway?.();
       this.setState('idle');
       if (this.isQuiet() || this.isPaused) { this.setState('sleeping'); return; }
       this.showBubble(this._getTexts().dropReaction, true);
-      this._setTimer('state', () => {
-        this.hideBubble();
-        this.scheduleNextAction();
-      }, 800);
+      const afterLand = () => {
+        this._setTimer('bubble', () => {
+          this.hideBubble();
+        }, 1400);
+        this._setTimer('state', () => {
+          this.scheduleNextAction();
+        }, 1400);
+      };
+      if (typeof this._gravityDropToGround === 'function') this._gravityDropToGround(afterLand);
+      else afterLand();
     }
   }
 
   // ========== COMPANION MODE — ACTION SCHEDULER ==========
 
   scheduleNextAction() {
-    if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder) return;
+    if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder || this._musicDancing) return;
     var intervals = [3000, 5000, 7000, 11000];
     var delay = intervals[Math.floor(Math.random() * intervals.length)];
     this._clearTimer('state');
@@ -686,6 +701,7 @@ class PetEngine {
   // ========== BUBBLE ==========
 
   showBubble(text, immediate) {
+    this._clearTimer('bubble');
     clearTimeout(this._bubbleDelayTimer);
     this._bubbleDelayTimer = null;
 
@@ -735,6 +751,7 @@ class PetEngine {
 
   hideBubble(force = false) {
     if (this.activeReminder && !force) return;
+    this._clearTimer('bubble');
     if (this._bubbleFrame) cancelAnimationFrame(this._bubbleFrame);
     this._bubbleFrame = null;
     clearTimeout(this._bubbleDelayTimer);
@@ -852,7 +869,7 @@ class PetEngine {
 
   _startIdleAnimations() {
     this._clearTimer('idleAnim');
-    if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder) return;
+    if (this.mode !== 'companion' || this.isPaused || this.isQuiet() || this.activeReminder || this._musicDancing) return;
     var delay = 4000 + Math.random() * 8000; // 4-12s between idle animations
     this._setTimer('idleAnim', () => {
       if (this.state === 'idle' || this.state === 'sitting') {

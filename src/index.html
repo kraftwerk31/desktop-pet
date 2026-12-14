@@ -7,11 +7,30 @@
 </head>
 <body>
 
+  <!-- VFX Particle Layer & Laser Toy Stage -->
+  <div id="vfx-layer" aria-hidden="true"></div>
+  <div id="laser-stage" class="hidden" aria-hidden="true">
+    <div id="laser-dot" class="wand-toy">
+      <svg viewBox="0 0 84 84" width="76" height="76" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <line x1="74" y1="10" x2="40" y2="42" stroke="#B8845A" stroke-width="4.5" stroke-linecap="round"/>
+        <line x1="74" y1="10" x2="62" y2="21" stroke="#6E5440" stroke-width="6" stroke-linecap="round"/>
+        <g id="wand-dangle">
+          <path d="M40 42 Q31 50 28 60" stroke="#D4A574" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="28" cy="60" r="4" fill="#F2C96B" stroke="#B8845A" stroke-width="1.2"/>
+          <path d="M27 63 C20 67 13 73 10 78 C17 77 24 73 28 66 Z" fill="#E8B4B8"/>
+          <path d="M29 63 C28 70 26 77 23 81 C29 78 33 72 32 65 Z" fill="#E8C9A8"/>
+          <path d="M25 62 C18 62 11 65 7 69 C14 70 21 68 26 64 Z" fill="#D4918A"/>
+        </g>
+      </svg>
+    </div>
+    <div id="laser-hint"></div>
+  </div>
+
   <!-- Pet Container -->
   <div id="pet-container">
     <div id="pet-character" class="idle">
       <!-- Sprite image rendered by SpriteManager -->
-      <img id="pet-sprite" src="" alt="" draggable="false">
+      <div id="music-motion"><img id="pet-sprite" src="" alt="" draggable="false"><canvas id="music-canvas" class="hidden" aria-hidden="true"></canvas></div><span id="music-note" class="hidden" aria-hidden="true">♫</span><div id="music-bars" class="hidden" aria-hidden="true"><span></span><span></span><span></span></div>
       <!-- Mood bar -->
       <div class="mood-bar"><div class="mood-bar-fill"></div></div>
     </div>
@@ -56,6 +75,13 @@
         <p id="mode-desc" class="mode-description">猫咪在桌面上走来走去，到时间走过来提醒你。</p>
       </div>
 
+      <div class="setting-group music-settings">
+        <div class="toggle-row"><label id="music-label" for="music-enabled">♫ 跟随网易云 / Apple Music</label><input id="music-enabled" type="checkbox" checked></div>
+        <p id="music-status" class="mode-description" role="status">等待网易云 / Apple Music</p>
+        <label id="music-intensity-label" for="music-intensity">舞动幅度</label>
+        <input id="music-intensity" type="range" min="20" max="100" value="65" step="5">
+        <p id="music-help" class="mode-description"></p>
+      </div>
       <!-- Personality Selection -->
       <div class="setting-group">
         <label class="setting-label" id="personality-label">
@@ -126,6 +152,7 @@
         <label class="setting-label" id="size-label" for="pet-size"></label>
         <div class="setting-slider"><input type="range" id="pet-size" min="75" max="175" value="100" step="5"><span id="size-value">100%</span></div>
         <button id="quiet-toggle" class="quiet-btn"></button>
+        <button id="laser-toggle" class="quiet-btn" type="button"></button>
         <p id="quiet-status" class="mode-description" aria-live="polite"></p>
         <p id="settings-status" class="mode-description" role="status"></p>
       </div>
@@ -204,6 +231,8 @@
   <script src="js/pet-interaction.js"></script>
   <script src="js/pet-intro.js"></script>
   <script src="js/pet-health.js"></script>
+  <script src="js/pet-effects.js"></script>
+  <script src="js/pet-music.js"></script>
   <script src="js/renderer.js"></script>
 </body>
 </html>

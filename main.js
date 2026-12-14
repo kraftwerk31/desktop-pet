@@ -1,10 +1,16 @@
 const { app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, powerMonitor } = require('electron');
 const path = require('path');
 const fs = require('fs');
+const { MusicBridge } = require('./music-bridge');
+app.setPath('userData', path.join(app.getPath('appData'), 'desktop-pet-music'));
+let musicEnabled = true;
+const music = new MusicBridge({ nativeDir: path.join(app.isPackaged ? process.resourcesPath : __dirname, 'native'), onStatus: status => {
+  if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('music-status', status);
+}});
 let selectedDisplay = null;
 let preferencesLoaded = false;
 function savePreferences() {
-  fs.writeFileSync(path.join(app.getPath('userData'), 'preferences.json'), JSON.stringify({ mode: currentMode, displayId: selectedDisplay }));
+  fs.writeFileSync(path.join(app.getPath('userData'), 'preferences.json'), JSON.stringify({ mode: currentMode, displayId: selectedDisplay, musicEnabled }));
 }
 function displayState() {
   return { mode: currentMode, displayId: selectedDisplay, autoStart: app.getLoginItemSettings({ path: process.execPath }).openAtLogin, displays: screen.getAllDisplays().map((d, i) => ({ id: d.id, label: d.label || ('显示器 ' + (i + 1)) })) };
@@ -23,18 +29,39 @@ let tray = null;
 let isPaused = false;
 let currentMode = 'companion';
 let currentLanguage = 'zh-CN';
+const NATURAL_BREAK_IDLE_SECONDS = 180;
+let idlePollTimer = null;
+let wasIdleAway = false;
+let peakIdleSeconds = 0;
+
+function checkSystemIdle() {
+  if (typeof powerMonitor.getSystemIdleTime !== 'function') return;
+  const idleSeconds = powerMonitor.getSystemIdleTime();
+  if (idleSeconds >= NATURAL_BREAK_IDLE_SECONDS) {
+    wasIdleAway = true;
+    peakIdleSeconds = Math.max(peakIdleSeconds, idleSeconds);
+  } else if (wasIdleAway && idleSeconds < 60) {
+    const awaySeconds = peakIdleSeconds;
+    wasIdleAway = false;
+    peakIdleSeconds = 0;
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('user-returned-from-idle', { idleSeconds: awaySeconds });
+    }
+  }
+}
 
 const TRAY_I18N = {
   'zh-CN': {
-    title: '🐾 桌面宠物',
+    title: '♫ 桌面宠物 · 音乐版',
     pause: '⏸ 暂停',
     resume: '▶ 恢复',
     companion: '🐾 陪伴模式',
     reminder: '🔔 提醒模式',
     settings: '⚙ 设置...',
     stats: '📊 打卡',
+    laser: '🪶 逗猫棒',
     quit: '👋 再见~',
-    tooltip: '桌面宠物 - 你的小伙伴',
+    tooltip: '桌面宠物 · 音乐版',
   },
   en: {
     title: '🐾 Desktop Pet',
@@ -44,6 +71,7 @@ const TRAY_I18N = {
     reminder: '🔔 Reminder mode',
     settings: '⚙ Settings...',
     stats: '📊 Check-in',
+    laser: '🪶 Feather wand',
     quit: '👋 Bye~',
     tooltip: 'Desktop Pet - Your little companion',
   },
@@ -55,6 +83,7 @@ const TRAY_I18N = {
     reminder: '🔔 通知モード',
     settings: '⚙ 設定...',
     stats: '📊 記録',
+    laser: '🪶 猫じゃらし',
     quit: '👋 またね~',
     tooltip: 'デスクトップペット - 小さな相棒',
   },
@@ -66,6 +95,7 @@ const TRAY_I18N = {
     reminder: '🔔 Modo recordatorio',
     settings: '⚙ Ajustes...',
     stats: '📊 Registro',
+    laser: '🪶 Varita para gato',
     quit: '👋 Adiós~',
     tooltip: 'Mascota de escritorio - Tu pequeña compañía',
   },
@@ -201,6 +231,12 @@ function buildTrayMenu() {
         if (mainWindow) mainWindow.webContents.send('show-stats');
       },
     },
+    {
+      label: t.laser,
+      click: () => {
+        if (mainWindow) mainWindow.webContents.send('start-laser-toy');
+      },
+    },
     { type: 'separator' },
     {
       label: t.quit,
@@ -231,6 +267,61 @@ function openSettings() {
 }
 
 // --- IPC ---
+const { pathToFileURL } = require('url');
+const PERSONALITY_IDS = ['clingy', 'tsundere', 'energetic', 'dramatic'];
+const PERSONALITY_STATE_MAP = {
+  idle: 'idle',
+  walk: 'walk',
+  sit: 'sit',
+  sit2: 'sit2',
+  sleep: 'sleep',
+  happy: 'happy',
+  annoyed: 'annoyed',
+  surprised: 'surprised',
+  drag: 'drag',
+  dance: 'dance',
+  dancing: 'dance',
+  remind: 'reminding',
+  reminding: 'reminding',
+  'remind-water': 'remindingWater',
+  'remind-break': 'remindingBreak',
+};
+
+function scanPersonalitySprites() {
+  const result = { clingy: {}, tsundere: {}, energetic: {}, dramatic: {} };
+  const roots = [
+    path.join(__dirname, 'src', 'assets', 'pet', 'personalities'),
+    path.join(app.getPath('userData'), 'personalities'),
+  ];
+  if (process.env.PORTABLE_EXECUTABLE_DIR) {
+    roots.push(path.join(process.env.PORTABLE_EXECUTABLE_DIR, 'personalities'));
+  }
+  const exts = ['.gif', '.webp', '.png'];
+  for (const root of roots) {
+    for (const pid of PERSONALITY_IDS) {
+      const dir = path.join(root, pid);
+      let entries;
+      try { entries = fs.readdirSync(dir); } catch { continue; }
+      for (const file of entries) {
+        const lower = file.toLowerCase();
+        const ext = exts.find(e => lower.endsWith(e));
+        if (!ext) continue;
+        const base = lower.slice(0, -ext.length);
+        const state = PERSONALITY_STATE_MAP[base];
+        if (!state) continue;
+        result[pid][state] = pathToFileURL(path.join(dir, file)).href;
+      }
+    }
+  }
+  return result;
+}
+
+ipcMain.handle('get-personality-sprites', () => scanPersonalitySprites());
+ipcMain.handle('music-status', () => music.snapshot());
+ipcMain.handle('music-configure', (_event, enabled) => {
+  if (typeof enabled !== 'boolean') return music.snapshot();
+  musicEnabled = enabled; savePreferences(); return music.configure(enabled);
+});
 ipcMain.handle('initialize-settings', (_event, legacy) => {
   if (!preferencesLoaded) {
     if (legacy && ['companion', 'reminder'].includes(legacy.mode)) currentMode = legacy.mode;
@@ -298,8 +389,10 @@ app.whenReady().then(() => {
     const saved = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'preferences.json'), 'utf8'));
     if (['companion', 'reminder'].includes(saved.mode)) { currentMode = saved.mode; preferencesLoaded = true; }
     selectedDisplay = saved.displayId;
+    musicEnabled = saved.musicEnabled !== false;
   } catch { /* First launch or invalid preferences: safe defaults. */ }
   createPetWindow();
+  music.configure(musicEnabled);
   placeOnDisplay();
   for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) {
     screen.on(event, () => {
@@ -307,8 +400,11 @@ app.whenReady().then(() => {
       if (mainWindow) mainWindow.webContents.send('displays-changed', displayState());
     });
   }
-  powerMonitor.on('suspend', () => mainWindow?.webContents.send('system-suspend'));
-  powerMonitor.on('resume', () => mainWindow?.webContents.send('system-resume'));
+  powerMonitor.on('suspend', () => { wasIdleAway = false; peakIdleSeconds = 0; music.stop(); mainWindow?.webContents.send('system-suspend'); });
+  powerMonitor.on('resume', () => { wasIdleAway = false; peakIdleSeconds = 0; music.configure(musicEnabled); mainWindow?.webContents.send('system-resume'); });
+  if (typeof powerMonitor.getSystemIdleTime === 'function') {
+    idlePollTimer = setInterval(checkSystemIdle, 30000);
+  }
 
 
   tray = new Tray(createTrayIcon());
@@ -327,7 +423,8 @@ app.on('window-all-closed', () => {
 });
 
 app.on('before-quit', () => {
-  // Cleanup
+  if (idlePollTimer) { clearInterval(idlePollTimer); idlePollTimer = null; }
+  music.stop();
 });
 
 // Prevent multiple instances
