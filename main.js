@@ -105,64 +105,33 @@ function trayText() {
   return TRAY_I18N[currentLanguage] || TRAY_I18N['zh-CN'];
 }
 
-// Tray icon: simple cat face (16x16)
-function createTrayIcon() {
-  const size = 16;
-  const pixels = Buffer.alloc(size * size * 4, 0);
-
-  function setPixel(x, y, r, g, b, a) {
-    if (x < 0 || x >= size || y < 0 || y >= size) return;
-    const i = (y * size + x) * 4;
-    pixels[i] = r;
-    pixels[i + 1] = g;
-    pixels[i + 2] = b;
-    pixels[i + 3] = a;
+// Resolve packaged or local icon path safely (works both in Electron runtime and unit test mocks)
+function resolveIconPath(fileName) {
+  const candidates = [
+    path.join(__dirname, 'src', 'assets', 'icons', fileName),
+    path.join(__dirname, 'build', fileName),
+  ];
+  if (typeof fs.existsSync === 'function') {
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate)) return candidate;
+    }
   }
+  return null;
+}
 
-  // Orange: 212,165,116  Dark: 74,63,53  Pink: 232,180,184
-  const OR = 212, OG = 165, OB = 116;
-  const DR = 74,  DG = 63,  DB = 53;
-  const PR = 232, PG = 180, PB = 184;
-
-  // Left ear (triangle: rows 1-4)
-  setPixel(3, 1, OR, OG, OB, 255); setPixel(4, 1, OR, OG, OB, 255);
-  setPixel(3, 2, OR, OG, OB, 255); setPixel(4, 2, OR, OG, OB, 255);
-  setPixel(2, 3, OR, OG, OB, 255); setPixel(3, 3, PR, PG, PB, 255); setPixel(4, 3, OR, OG, OB, 255); setPixel(5, 3, OR, OG, OB, 255);
-  setPixel(2, 4, OR, OG, OB, 255); setPixel(3, 4, OR, OG, OB, 255); setPixel(4, 4, OR, OG, OB, 255); setPixel(5, 4, OR, OG, OB, 255);
-
-  // Right ear (triangle: rows 1-4)
-  setPixel(11, 1, OR, OG, OB, 255); setPixel(12, 1, OR, OG, OB, 255);
-  setPixel(11, 2, OR, OG, OB, 255); setPixel(12, 2, OR, OG, OB, 255);
-  setPixel(10, 3, OR, OG, OB, 255); setPixel(11, 3, OR, OG, OB, 255); setPixel(12, 3, PR, PG, PB, 255); setPixel(13, 3, OR, OG, OB, 255);
-  setPixel(10, 4, OR, OG, OB, 255); setPixel(11, 4, OR, OG, OB, 255); setPixel(12, 4, OR, OG, OB, 255); setPixel(13, 4, OR, OG, OB, 255);
-
-  // Head (rows 4-11): rounded rectangle
-  for (let y = 4; y <= 11; y++) {
-    for (let x = 2; x <= 13; x++) {
-      // Skip corners for rounding
-      if ((y === 4 || y === 11) && (x === 2 || x === 13)) continue;
-      setPixel(x, y, OR, OG, OB, 255);
+// Tray icon: high-DPI Bauhaus Rhythm Cat multi-size ICO / PNG with safe fallback
+function createTrayIcon() {
+  const trayPath = resolveIconPath('tray.ico') || resolveIconPath('tray-icon.png');
+  if (trayPath && typeof nativeImage.createFromPath === 'function') {
+    const icon = nativeImage.createFromPath(trayPath);
+    if (icon && (typeof icon.isEmpty !== 'function' || !icon.isEmpty())) {
+      return icon;
     }
   }
 
-  // Eyes (rows 6-8)
-  // Left eye
-  setPixel(4, 6, DR, DG, DB, 255); setPixel(5, 6, DR, DG, DB, 255);
-  setPixel(4, 7, DR, DG, DB, 255); setPixel(5, 7, 255, 255, 255, 255);
-  setPixel(4, 8, DR, DG, DB, 255); setPixel(5, 8, DR, DG, DB, 255);
-  // Right eye
-  setPixel(10, 6, DR, DG, DB, 255); setPixel(11, 6, DR, DG, DB, 255);
-  setPixel(10, 7, 255, 255, 255, 255); setPixel(11, 7, DR, DG, DB, 255);
-  setPixel(10, 8, DR, DG, DB, 255); setPixel(11, 8, DR, DG, DB, 255);
-
-  // Nose (row 9)
-  setPixel(7, 9, PR, PG, PB, 255); setPixel(8, 9, PR, PG, PB, 255);
-
-  // Mouth (row 10)
-  setPixel(6, 10, DR, DG, DB, 255);
-  setPixel(7, 10, DR, DG, DB, 255); setPixel(8, 10, DR, DG, DB, 255);
-  setPixel(9, 10, DR, DG, DB, 255);
-
+  // Fallback minimal buffer for headless unit-test mocks
+  const size = 16;
+  const pixels = Buffer.alloc(size * size * 4, 0);
   return nativeImage.createFromBuffer(pixels, {
     width: size,
     height: size,
@@ -172,8 +141,10 @@ function createTrayIcon() {
 
 function createPetWindow() {
   const area = screen.getPrimaryDisplay().workArea;
+  const windowIcon = resolveIconPath('app-icon.png') || resolveIconPath('icon.ico');
   mainWindow = new BrowserWindow({
     ...area,
+    ...(windowIcon ? { icon: windowIcon } : {}),
     transparent: true,
     frame: false,
     alwaysOnTop: true,

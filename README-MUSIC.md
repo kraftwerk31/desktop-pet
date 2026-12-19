@@ -1,28 +1,28 @@
-# 桌面宠物 · 网易云音乐版
+# 桌面宠物 · 音乐联动技术说明（网易云音乐 & Apple Music）
 
-这是独立副本，原来的 upstream-desktop-pet 保持原样。音乐版使用独立名称和 `%APPDATA%\desktop-pet-music` 存档，不迁移或覆盖原版设置。
+本版本为 `desktop-pet-music` 独立分支/目录，使用独立应用名称与 `%APPDATA%\desktop-pet-music` 存档，不覆盖原版设置。
 
-## 使用
+## 使用说明
 
-1. 双击 `dist\Desktop-Pet-Music.exe`。
-2. 在陪伴模式下，打开 Windows 网易云音乐客户端播放音乐。首次启动请等宠物的欢迎动画结束。
-3. 设置中的「跟随网易云音乐」默认开启，可调整舞动幅度。不同性格有不同的动作幅度。
-4. 推荐在网易云设置中开启「SMTC」。它让暂停/继续状态更准确；未开启时，程序会通过网易云进程的声音自动判断，持续静音约 1.1 秒后停止舞动。
+1. 双击 `dist\Desktop-Pet-Music.exe` 启动应用。
+2. 在「陪伴模式」下，打开 Windows 端 **网易云音乐** 或 **Apple Music / iTunes** 播放音乐（首次启动请等猫咪的欢迎动画结束）。
+3. 设置中的「跟随音乐舞动」默认开启，可自由调节舞动幅度；不同性格的小猫拥有不同的律动风格与幅度。
+4. 推荐在网易云设置中开启 **「SMTC（系统媒体传输控制）」**（Apple Music Windows 客户端原生支持 SMTC）。启用后暂停/继续、双播放器自动切换更精准；未开启时，程序会通过进程声音自动判断，持续静音约 1.1 秒后停止舞动。
 
-宠物会根据音量平滑摇摆，并对低频/声音突变轻跳。暂停或关闭网易云后恢复普通行为。拖动、点击表情、健康提醒、安静模式、托盘暂停、提醒模式和系统休眠优先于舞动。
+猫咪会根据音量平滑摇摆，并对低频鼓点/声音突变做出轻跳反应。暂停或关闭播放器后自动恢复日常行为。拖动、点击互动、健康提醒、安静陪伴、托盘暂停、极简提醒模式和系统休眠均优先于舞动。
 
-设置中的「声音感应联动」表示尚未获得网易云系统媒体状态；「播放状态联动」表示 SMTC 已连接。此版本不读取歌词、不模拟嘴型，也不声称精确音乐 BPM 或逐拍对齐。当前 GIF 通过独立变换层舞动，没有使用网易云宠物素材。
+设置中的「声音感应联动」表示当前通过进程音频能量判断；「播放状态联动」表示 SMTC 已连接。本版本不读取歌词、不模拟嘴型，也不声称精确 BPM 或逐拍对齐。
 
-## 音频与兼容性
+## 音频采集与隐私安全
 
-- 仅使用 Windows 进程级 WASAPI loopback 分析 `cloudmusic.exe` 及其子进程；浏览器和其他播放器的声音不会触发舞动。
-- 不使用麦克风，不上传或保存采集到的声音。原始 PCM 仅存在于原生辅助进程内存中，传给宠物的只有音量和低频强度。
-- 音频联动要求 Windows build 20348 或以上（普通桌面用户建议 Windows 11），x64。
-- 旧系统或音频分析失败时，若 SMTC 可用则保留播放时轻摇的基础行为，否则显示等待/不可用，不切换为全系统声音。
-- 未启用 SMTC 时，曲间静音、客户端静音会被判断为暂停；网易云自身的提示声也可能触发。未连接的应用不能从系统音频准确区分这些情况。
-- 辅助进程自动重连；关闭音乐联动或退出程序时停止采集。休眠时停止，唤醒后重新连接。
+- **进程级隔离**：仅使用 Windows 进程级 WASAPI Loopback 分析 `cloudmusic.exe`、`AppleMusic.exe`、`iTunes.exe` 及其子进程；浏览器、聊天软件和其他播放器的声音不会误触发舞动。
+- **双播放器自动切换**：当 SMTC 检测到网易云或 Apple Music 正在播放时，自动将音频监听目标切换到当前活跃播放器。
+- **零隐私采集**：不使用麦克风，不保存或上传任何音频数据。原始 PCM 仅在本地原生辅助进程内存中实时计算，传给主程序的只有音量（RMS）与低频强度数值。
+- **系统要求**：进程级音频联动要求 Windows Build 20348 或以上（建议 Windows 11），x64。
+- **降级兼容**：旧版系统或音频分析不可用时，若 SMTC 可用仍保留播放时轻摇的基础表现，绝不退化为监听全系统声音。
+- **自动恢复**：辅助进程异常时自动重连；关闭音乐联动、退出程序或系统休眠时立即停止采集，唤醒后自动恢复连接。
 
-## 开发和构建
+## 开发与构建
 
 ```powershell
 npm start
@@ -32,17 +32,16 @@ node tests/native-audio.cjs
 npm run build:portable
 ```
 
-`tests/native-audio.cjs` 会播放约 3 秒的低音测试信号，用来验证真实音频捕获、间隔静音和进程隔离。它生成测试音，不保存采集声音。
+- `tests/native-audio.cjs` 会播放约 3 秒低音测试信号，用于验证真实音频捕获、间隔静音和进程隔离（不保存任何采集声音）。
+- `build-native.cjs` 直接调用 Windows 自带的 .NET Framework C# 编译器，无需安装 .NET SDK。构建输出为 `dist\Desktop-Pet-Music.exe`，原生辅助程序和媒体状态脚本打包在 `resources/native` 中。
 
-`build-native.cjs` 使用系统 .NET Framework C# 编译器，不需要安装 .NET SDK。构建输出 `dist\Desktop-Pet-Music.exe`，原生辅助程序和媒体状态脚本放在应用 resources/native 中。
+## 核心实现入口
 
-## 实现入口
+- `native/AudioBridge.cs`：Windows 进程级 WASAPI 音频捕获（支持 `cloudmusic.exe` / `AppleMusic.exe` / `iTunes.exe`）、RMS 与低频瞬态计算。
+- `native/media-session.ps1`：只读查询网易云与 Apple Music 的 Windows GSMTC 播放状态。
+- `music-bridge.js`：子进程管理、播放器优先级切换、自动重试、静音滞后与状态合并。
+- `src/js/pet-music.js`：动作优先级、音量平滑、节拍轻跳与 UI 音符/律动条渲染。
+- `tests/music.test.js`：网易云 & Apple Music 状态合并、播放器识别与节拍检测回归测试。
+- `tests/electron-smoke.cjs`：Electron 界面与动作优先级冒烟测试。
 
-- `native/AudioBridge.cs`：Windows 进程音频捕获、RMS 和低频计算。
-- `native/media-session.ps1`：只读查询网易云 GSMTC 播放状态。
-- `music-bridge.js`：隐藏子进程管理、自动重试、静音滞后、瞬态检测和状态合并。
-- `src/js/pet-music.js`：动作优先级、音量平滑、舞动和设置。
-- `tests/music.test.js`：状态合并和突变检测回归测试。
-- `tests/electron-smoke.cjs`：真实 Electron 界面及动作优先级测试。
-
-Windows 接口参考：[Application loopback 官方示例](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/)；[GSMTC 官方文档](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssession)。接口通过独立 C# 实现接入，不注入或修改网易云程序。
+Windows 接口参考：[Application loopback 官方示例](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/) · [GSMTC 官方文档](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssession)。全部接口通过独立 C# 辅助进程接入，不注入或修改任何第三方音乐软件。
