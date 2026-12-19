@@ -50,3 +50,25 @@ npm run build:portable
 - `tests/electron-smoke.cjs`：Electron 界面与动作优先级冒烟测试。
 
 Windows 接口参考：[Application loopback 官方示例](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/) · [GSMTC 官方文档](https://learn.microsoft.com/en-us/uwp/api/windows.media.control.globalsystemmediatransportcontrolssession)。全部接口通过独立 C# 辅助进程接入，不注入或修改任何第三方音乐软件。
+
+---
+
+## English Technical Notes (Windows & macOS)
+
+### How Music Reactivity Works
+- **Windows (`win32`)**:
+  - Uses a lightweight standalone C# helper (`native/AudioBridge.cs`) calling **Windows WASAPI Process Loopback** to measure volume (RMS) and low-frequency energy exclusively from `cloudmusic.exe`, `AppleMusic.exe`, and `iTunes.exe` (Windows Build 20348+ / Windows 11 x64).
+  - Pairs with read-only Windows **GSMTC** (`native/media-session.ps1`) to detect Play/Pause accurately and auto-switch when you move between Apple Music and NetEase Cloud Music.
+  - **Privacy**: No microphone access, no audio recording or upload, no DLL injection into any music client. Raw PCM never leaves the helper's local memory.
+- **macOS (`darwin`)**:
+  - Uses read-only AppleScript via `osascript` to check `player state` of running **Apple Music (`Music.app`)** and **Spotify** instances—never launches closed apps, never accesses the microphone.
+  - Runs cleanly as a menu-bar companion (`LSUIElement`, hidden Dock icon) with full-screen Spaces support (`visibleOnFullScreen: true`).
+
+### Local Build & Test Commands
+```bash
+npm start               # Launch in development mode
+npm test                # Run 51 cross-platform Node unit tests
+npm run test:ui         # Run Electron UI smoke tests
+npm run build:portable  # Windows: compile AudioBridge.exe & package portable EXE
+npm run build:mac       # macOS: package arm64 (Apple Silicon) + x64 (Intel) DMGs
+```
