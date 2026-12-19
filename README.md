@@ -6,10 +6,10 @@
 
 **一只会跟着网易云音乐 & Apple Music 摇摆、也会温柔催你喝水和起身的真实桌面小猫**
 
-*A real-cat desktop companion for Windows that grooves to your NetEase Cloud Music & Apple Music, and gently reminds you to hydrate and stretch.*
+*A real-cat desktop companion for Windows & macOS that grooves to your NetEase Cloud Music, Apple Music & Spotify, and gently reminds you to hydrate and stretch.*
 
-[![Download Windows EXE](https://img.shields.io/badge/Download-Windows%20免安装版%20v0.5.0-D4A574?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/kraftwerk31/desktop-pet/releases/latest)
-[![Music Support](https://img.shields.io/badge/Music-网易云音乐%20%7C%20Apple%20Music-E5989B?style=for-the-badge)](README-MUSIC.md)
+[![Download Windows & macOS](https://img.shields.io/badge/Download-Windows%20%26%20macOS%20v0.5.0-D4A574?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/kraftwerk31/desktop-pet/releases/latest)
+[![Music Support](https://img.shields.io/badge/Music-网易云音乐%20%7C%20Apple%20Music%20%7C%20Spotify-E5989B?style=for-the-badge)](README-MUSIC.md)
 [![Languages](https://img.shields.io/badge/i18n-中文%20%7C%20EN%20%7C%20日本語%20%7C%20ES-4A3F35?style=for-the-badge)](#四语支持与性格系统)
 [![License: MIT](https://img.shields.io/badge/License-MIT-8B7E72?style=for-the-badge)](package.json)
 
@@ -49,9 +49,10 @@
 
 ## 核心特性
 
-### 🎵 网易云音乐 & Apple Music 双平台实时律动
-- **双播放器自动识别与切换**：同时支持 Windows 版 **网易云音乐** 与 **Apple Music / iTunes**，切到哪边听歌，小猫就自动跟哪边摇摆。
-- **真正的进程级音频感知，零隐私焦虑**：基于 Windows WASAPI Process Loopback 与系统媒体会话（SMTC），**只采集音乐播放器本身的声音能量与低频律动**——不调用麦克风、不录音、不上传任何数据、不注入或修改播放器客户端，也不会被浏览器广告或微信提示音误触发。
+### 🎵 跨平台音乐实时律动（Windows & macOS）
+- **Windows 版**：同时支持 **网易云音乐** 与 **Apple Music / iTunes**，基于 Windows WASAPI Process Loopback + SMTC 进程级音频感知，自动切换活跃播放器并跟随音量与低频鼓点律动。
+- **macOS 版**：原生支持 **Apple Music** 与 **Spotify** 播放状态联动，常驻顶部菜单栏（不占 Dock）、支持全屏桌面悬浮，首次授权后即可随音乐摇摆。
+- **零隐私焦虑**：全平台**不调用麦克风、不录音、不上传任何数据、不注入或修改播放器客户端**。
 - **舞动幅度随心调**：支持自定义律动强度，不同性格的小猫还会跳出不一样的节奏感。
 
 ### 🐾 四种反差性格 · 越陪越懂你
@@ -75,17 +76,18 @@
 
 ---
 
-## 一分钟上手（免安装）
+## 一分钟上手（Windows & macOS 免配置）
 
-### 方式一：直接下载免安装版（推荐普通用户）
-1. 前往 [**Releases 页面**](https://github.com/kraftwerk31/desktop-pet/releases/latest) 下载最新的 `Desktop-Pet-Music.exe`。
-2. 双击直接运行，无需安装 Node.js 或任何依赖（软件会在系统托盘常驻，右键托盘图标可随时设置或退出）。
-3. 打开 **网易云音乐** 或 **Apple Music** 播放你喜欢的歌——小猫会立刻跟着节拍摇摆起来。
+### 方式一：直接下载安装包（推荐普通用户）
+前往 [**Releases 页面**](https://github.com/kraftwerk31/desktop-pet/releases/latest) 选择对应系统下载：
+
+- **Windows（x64）**：下载 `Desktop-Pet-Music.exe`，双击直接免安装运行（右键右下角系统托盘图标可设置或退出）。
+- **macOS（M 系列芯片）**：下载 `Desktop-Pet-Music-mac-arm64.dmg`，拖入「应用程序」打开（常驻顶部菜单栏）。
+- **macOS（Intel 芯片）**：下载 `Desktop-Pet-Music-mac-x64.dmg`，拖入「应用程序」打开。
 
 > **小贴士**：
-> - 推荐 Windows 11（或 Windows 10 Build 20348+，x64）以体验完整的进程级低频律动感应；
-> - 网易云音乐用户建议在设置中开启 **「系统媒体传输控制（SMTC）」**，暂停与切歌响应会更丝滑。
-> - Windows 首次运行未签名开源软件时若弹出 SmartScreen 提示，点击「更多信息 → 仍要运行」即可；全部源码已完全公开，你也可以自行本地构建。
+> - **Windows**：推荐 Windows 11（或 Windows 10 Build 20348+，x64）；网易云用户建议在设置中开启 **「SMTC」**；首次运行未签名软件若出现 SmartScreen 提示，点「更多信息 → 仍要运行」即可。
+> - **macOS**：首次打开开源未签名应用如遇系统拦截提示，在终端运行一次 `xattr -cr "/Applications/Desktop Pet Music.app"` 后即可正常打开；首次联动 Apple Music 时点击允许自动化权限即可。
 
 ### 方式二：从源码运行与构建（开发者）
 ```powershell
@@ -97,9 +99,10 @@ npm start
 
 常用开发与打包命令：
 ```powershell
-npm test                  # 运行 50 项 Node 回归与音频状态机测试
+npm test                  # 运行 Node 回归与跨平台音乐状态机测试
 npm run test:ui           # 运行 Electron 离屏 UI 与动作优先级冒烟测试
-npm run build:portable    # 编译原生 C# 音频桥接并打包单文件免安装 EXE
+npm run build:portable    # Windows：编译原生 C# 音频桥接并打包单文件 EXE
+npm run build:mac         # macOS：打包 Apple Silicon (arm64) + Intel (x64) DMG
 ```
 
 更多关于 WASAPI 进程级音频捕获、GSMTC 状态合并及兼容性细节，请参阅 [**音乐联动技术说明（README-MUSIC.md）**](README-MUSIC.md)。
@@ -110,12 +113,15 @@ npm run build:portable    # 编译原生 C# 音频桥接并打包单文件免安
 
 Hi! I'm a landscape architect who doesn't know how to code—I built **Desktop Pet Music** entirely through **Vibe Coding** because I kept forgetting to drink water and stand up during long design sessions.
 
-Instead of another cold Pomodoro alarm, it puts an expressive real-cat companion right on your Windows desktop:
+Instead of another cold Pomodoro alarm, it puts an expressive real-cat companion right on your **Windows or macOS** desktop:
 
-- **Grooves to Apple Music & NetEase Cloud Music**: Uses native Windows WASAPI process-level loopback + SMTC to sense volume and bass transients directly from `AppleMusic.exe` / `iTunes.exe` / `cloudmusic.exe`. **No microphone access, no recording, no client injection.**
+- **Grooves to Your Music**:
+  - **Windows**: Native WASAPI process-level loopback + SMTC for **Apple Music / iTunes** & **NetEase Cloud Music**.
+  - **macOS**: Native menu-bar companion with full-screen Spaces support, syncing playback with **Apple Music** & **Spotify**.
+  - **Zero microphone access, zero audio recording, zero client injection.**
 - **4 Distinct Personalities in 4 Languages**: Switch anytime between *Clingy*, *Tsundere*, *Hype Cat*, and *Drama Cat* in **English, Simplified Chinese, Japanese, and Spanish**.
 - **Gentle Health Reminders**: Separate hydration and movement-break timers, *Companion* vs. *Minimal Reminder* modes, 1-hour *Quiet Mode*, multi-monitor support, and zero guilt-tripping when you're busy.
-- **Portable Single-File EXE**: Grab `Desktop-Pet-Music.exe` from [Releases](https://github.com/kraftwerk31/desktop-pet/releases/latest) and double-click to run.
+- **Ready-to-Run Downloads**: Grab `Desktop-Pet-Music.exe` (Windows) or `Desktop-Pet-Music-mac-arm64.dmg` / `x64.dmg` (macOS) from [Releases](https://github.com/kraftwerk31/desktop-pet/releases/latest).
 
 ---
 

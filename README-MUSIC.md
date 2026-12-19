@@ -1,8 +1,13 @@
-# 桌面宠物 · 音乐联动技术说明（网易云音乐 & Apple Music）
+# 桌面宠物 · 音乐联动技术说明（Windows & macOS）
 
-本版本为 `desktop-pet-music` 独立分支/目录，使用独立应用名称与 `%APPDATA%\desktop-pet-music` 存档，不覆盖原版设置。
+本版本为 `desktop-pet-music` 独立分支/目录，使用独立应用名称与存档目录（Windows `%APPDATA%\desktop-pet-music`，macOS `~/Library/Application Support/desktop-pet-music`），不覆盖原版设置。
 
-## 使用说明
+## macOS 音乐联动说明
+- 原生支持 **Apple Music (`Music.app`)** 与 **Spotify** 播放状态检测，通过 macOS `osascript` 只读查询已运行播放器的 `player state`（绝不自动启动未打开的播放器、不使用麦克风、不采集录音）。
+- 首次联动时会弹出一次 macOS 标准自动化授权提示，点击允许即可随音乐摇摆并驱动音符与律动条。
+- 应用常驻顶部菜单栏（隐藏 Dock 图标），并开启全屏桌面悬浮（`visibleOnFullScreen`）以兼容多桌面空间。
+
+## Windows 使用说明
 
 1. 双击 `dist\Desktop-Pet-Music.exe` 启动应用。
 2. 在「陪伴模式」下，打开 Windows 端 **网易云音乐** 或 **Apple Music / iTunes** 播放音乐（首次启动请等猫咪的欢迎动画结束）。

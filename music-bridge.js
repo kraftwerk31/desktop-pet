@@ -1,5 +1,37 @@
-const { spawn } = require('node:child_process');
+const { spawn, execFile } = require('node:child_process');
 const path = require('node:path');
+
+// Checks running macOS music apps without ever launching closed apps.
+const MAC_MEDIA_SCRIPT = [
+  'set appleState to ""',
+  'set spotifyState to ""',
+  'try',
+  '  if application "Music" is running then',
+  '    tell application "Music" to set appleState to (player state as string)',
+  '  end if',
+  'end try',
+  'if appleState is "playing" then return "apple:Playing"',
+  'try',
+  '  if application "Spotify" is running then',
+  '    tell application "Spotify" to set spotifyState to (player state as string)',
+  '  end if',
+  'end try',
+  'if spotifyState is "playing" then return "spotify:Playing"',
+  'if appleState is "paused" then return "apple:Paused"',
+  'if spotifyState is "paused" then return "spotify:Paused"',
+  'if appleState is "stopped" then return "apple:Stopped"',
+  'if spotifyState is "stopped" then return "spotify:Stopped"',
+  'return "none:Absent"',
+].join('\n');
+
+function parseMacMediaOutput(raw) {
+  const text = String(raw || '').trim();
+  const [playerRaw, statusRaw] = text.split(':');
+  const player = ['apple', 'spotify', 'netease'].includes(playerRaw) ? playerRaw : '';
+  const validStatuses = ['Playing', 'Paused', 'Stopped', 'Absent'];
+  const status = validStatuses.includes(statusRaw) ? statusRaw : 'Absent';
+  return { kind: 'media', status, player };
+}
 
 // No audio leaves the native worker: only aggregate levels are consumed here.
 class MusicState {
@@ -42,25 +74,56 @@ class MusicState {
     const audioReady = this.audio.status === 'ready' && now - this.audio.time < 1800;
     const mediaReady = now - this.media.time < 2200 && ['Playing', 'Paused', 'Stopped', 'Closed', 'Opened', 'Changing'].includes(this.media.status);
     const playing = enabled && (mediaReady ? this.media.status === 'Playing' : audioReady && now - this.lastSound < 1100);
+    // When playing via playback-status link without raw PCM (e.g. macOS or Windows SMTC-only),
+    // provide a gentle steady energy level so the cat grooves naturally and equalizer bars animate.
+    const energy = playing ? (audioReady ? Math.min(1, Math.sqrt(this.audio.rms) * 3) : 0.65) : 0;
+    const bass = playing ? (audioReady ? Math.min(1, Math.sqrt(this.audio.bass || 0) * 3.2) : 0.52) : 0;
+    const mid = playing ? (audioReady ? Math.min(1, Math.sqrt(this.audio.mid || 0) * 3.2) : 0.48) : 0;
     return { enabled, playing, source: mediaReady ? 'smtc' : 'audio', player: mediaReady ? (this.media.player || '') : '', audioReady,
       status: !enabled ? 'disabled' : playing ? 'playing' : mediaReady ? 'paused' : audioReady ? 'listening' : this.audio.status === 'error' ? 'error' : 'waiting',
-      energy: playing && audioReady ? Math.min(1, Math.sqrt(this.audio.rms) * 3) : 0,
-      bass: playing && audioReady ? Math.min(1, Math.sqrt(this.audio.bass || 0) * 3.2) : 0,
-      mid: playing && audioReady ? Math.min(1, Math.sqrt(this.audio.mid || 0) * 3.2) : 0,
+      energy, bass, mid,
       beat: this.beat, beatPeriodMs: this.beatPeriodMs, pulse: playing && now - this.lastBeat < 160 ? 1 : 0 };
   }
 }
 
 class MusicBridge {
-  constructor({ nativeDir, onStatus }) { this.nativeDir = nativeDir; this.onStatus = onStatus; this.state = new MusicState(); this.enabled = true; this.workers = new Set(); this.retries = new Set(); this.running = false; }
+  constructor({ nativeDir, onStatus }) {
+    this.nativeDir = nativeDir; this.onStatus = onStatus; this.state = new MusicState();
+    this.enabled = true; this.workers = new Set(); this.retries = new Set(); this.running = false;
+    this.macPollTimer = null; this.macPolling = false;
+  }
   snapshot() { return this.state.snapshot(this.enabled); }
   configure(enabled) { this.enabled = !!enabled; if (this.enabled) this.start(); else this.stop(); return this.snapshot(); }
   start() {
     if (this.running || !this.enabled) return;
     this.running = true; this.generation = (this.generation || 0) + 1;
+    if (process.platform === 'darwin') {
+      this.startMac();
+      return;
+    }
     if (process.platform !== 'win32') { this.state.accept({kind:'audio',status:'error'}); this.onStatus(this.snapshot()); return; }
     this.launch('audio'); this.launch('media');
     this.timer = setInterval(() => this.onStatus(this.snapshot()), 25);
+  }
+  startMac() {
+    const generation = this.generation;
+    const poll = () => {
+      if (!this.running || generation !== this.generation || this.macPolling) return;
+      this.macPolling = true;
+      execFile('osascript', ['-e', MAC_MEDIA_SCRIPT], { timeout: 1500 }, (err, stdout) => {
+        this.macPolling = false;
+        if (!this.running || generation !== this.generation) return;
+        if (err) {
+          this.state.accept({ kind: 'media', status: 'Absent', player: '' });
+        } else {
+          this.state.accept(parseMacMediaOutput(stdout));
+        }
+        this.onStatus(this.snapshot());
+      });
+    };
+    poll();
+    this.macPollTimer = setInterval(poll, 900);
+    this.timer = setInterval(() => this.onStatus(this.snapshot()), 120);
   }
   launch(kind) {
     if (!this.running) return;
@@ -101,11 +164,13 @@ class MusicBridge {
     worker.on('error',done); worker.on('exit',done);
   }
   stop() {
-    this.running = false; this.generation = (this.generation || 0) + 1; clearInterval(this.timer);
+    this.running = false; this.generation = (this.generation || 0) + 1;
+    clearInterval(this.timer); this.timer = null;
+    clearInterval(this.macPollTimer); this.macPollTimer = null; this.macPolling = false;
     for (const retry of this.retries) clearTimeout(retry); this.retries.clear();
     for (const worker of this.workers) { worker.stdin.end(); worker.kill(); } this.workers.clear();
     this.audioWorker = null; this._lastPreferred = null;
     this.state.reset(); this.onStatus(this.snapshot());
   }
 }
-module.exports = { MusicBridge, MusicState };
+module.exports = { MusicBridge, MusicState, parseMacMediaOutput };

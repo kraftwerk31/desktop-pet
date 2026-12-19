@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {MusicState} = require('../music-bridge');
+const {MusicState, parseMacMediaOutput} = require('../music-bridge');
 test('NetEase playback status overrides audio and pause takes effect immediately', () => {
   const state = new MusicState();
   state.accept({kind:'audio',status:'ready',rms:0.1,bass:0.05},1000);
@@ -45,4 +45,17 @@ test('Apple Music SMTC session reports playing and player identity', () => {
   assert.equal(snap.player,'apple');
   state.accept({kind:'media',status:'Paused',player:'apple'},1200);
   assert.equal(state.snapshot(true,1250).playing,false);
+});
+test('macOS AppleScript parser handles Apple Music, Spotify, pause and absent states', () => {
+  assert.deepEqual(parseMacMediaOutput('apple:Playing\n'), {kind:'media',status:'Playing',player:'apple'});
+  assert.deepEqual(parseMacMediaOutput('spotify:Playing\n'), {kind:'media',status:'Playing',player:'spotify'});
+  assert.deepEqual(parseMacMediaOutput('apple:Paused'), {kind:'media',status:'Paused',player:'apple'});
+  assert.deepEqual(parseMacMediaOutput('none:Absent'), {kind:'media',status:'Absent',player:''});
+  assert.deepEqual(parseMacMediaOutput(''), {kind:'media',status:'Absent',player:''});
+  const state = new MusicState();
+  state.accept(parseMacMediaOutput('apple:Playing'), 2000);
+  const snap = state.snapshot(true, 2100);
+  assert.equal(snap.playing, true);
+  assert.equal(snap.player, 'apple');
+  assert.ok(snap.energy > 0.5, 'playback-only mode provides steady groove energy for macOS');
 });

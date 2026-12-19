@@ -1,7 +1,7 @@
 {
   "name": "desktop-pet-music",
   "version": "0.5.0",
-  "description": "跟随网易云音乐与 Apple Music 舞动的桌面宠物",
+  "description": "跟随网易云音乐与 Apple Music 舞动的桌面宠物（支持 Windows & macOS）",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -9,15 +9,18 @@
     "build:dir": "electron-builder --win --dir",
     "test": "node --test tests/*.test.js",
     "test:ui": "electron tests/electron-smoke.cjs",
-    "build:local": "electron-builder --win -c.win.signAndEditExecutable=false",
-    "build:portable": "npm run build:native && electron-builder --win portable -c.win.signAndEditExecutable=false -c.artifactName=Desktop-Pet-Music.exe",
+    "build:local": "electron-builder --win -c.win.signAndEditExecutable=false -c.electronDist=node_modules/electron/dist",
+    "build:portable": "npm run build:native && electron-builder --win portable -c.win.signAndEditExecutable=false -c.electronDist=node_modules/electron/dist -c.artifactName=Desktop-Pet-Music.exe",
+    "build:mac": "electron-builder --mac",
     "package:test": "npm test && npm run test:ui && npm run build:portable",
     "build:native": "node build-native.cjs"
   },
   "keywords": [
     "desktop-pet",
     "focus",
-    "companion"
+    "companion",
+    "macos",
+    "windows"
   ],
   "author": "",
   "license": "MIT",
@@ -48,7 +51,17 @@
           ]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "extraResources": [
+        {
+          "from": "native",
+          "to": "native",
+          "filter": [
+            "AudioBridge.exe",
+            "media-session.ps1"
+          ]
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,
@@ -57,17 +70,32 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Desktop Pet Music"
     },
-    "artifactName": "Desktop-Pet-Music-Setup-${version}.${ext}",
-    "extraResources": [
-      {
-        "from": "native",
-        "to": "native",
-        "filter": [
-          "AudioBridge.exe",
-          "media-session.ps1"
-        ]
+    "mac": {
+      "icon": "build/icon.icns",
+      "category": "public.app-category.lifestyle",
+      "identity": null,
+      "artifactName": "Desktop-Pet-Music-mac-${arch}.${ext}",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "extendInfo": {
+        "LSUIElement": true,
+        "NSAppleEventsUsageDescription": "Desktop Pet Music checks whether Apple Music or Spotify is playing so your desktop cat can dance along."
       }
-    ],
-    "electronDist": "node_modules/electron/dist"
+    },
+    "dmg": {
+      "title": "Desktop Pet Music",
+      "contents": [
+        { "x": 140, "y": 180 },
+        { "x": 400, "y": 180, "type": "link", "path": "/Applications" }
+      ]
+    },
+    "artifactName": "Desktop-Pet-Music-Setup-${version}.${ext}"
   }
 }

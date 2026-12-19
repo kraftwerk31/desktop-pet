@@ -12,8 +12,11 @@ let preferencesLoaded = false;
 function savePreferences() {
   fs.writeFileSync(path.join(app.getPath('userData'), 'preferences.json'), JSON.stringify({ mode: currentMode, displayId: selectedDisplay, musicEnabled }));
 }
+function loginItemQuery() {
+  return process.platform === 'darwin' ? {} : { path: process.execPath };
+}
 function displayState() {
-  return { mode: currentMode, displayId: selectedDisplay, autoStart: app.getLoginItemSettings({ path: process.execPath }).openAtLogin, displays: screen.getAllDisplays().map((d, i) => ({ id: d.id, label: d.label || ('显示器 ' + (i + 1)) })) };
+  return { mode: currentMode, displayId: selectedDisplay, autoStart: app.getLoginItemSettings(loginItemQuery()).openAtLogin, displays: screen.getAllDisplays().map((d, i) => ({ id: d.id, label: d.label || ('显示器 ' + (i + 1)) })) };
 }
 function placeOnDisplay() {
   const display = screen.getAllDisplays().find(d => d.id === selectedDisplay) || screen.getPrimaryDisplay();
@@ -119,9 +122,11 @@ function resolveIconPath(fileName) {
   return null;
 }
 
-// Tray icon: high-DPI Bauhaus Rhythm Cat multi-size ICO / PNG with safe fallback
+// Tray icon: high-DPI warm-latte layered cow cat (macOS Retina menu bar PNG / Windows multi-size ICO)
 function createTrayIcon() {
-  const trayPath = resolveIconPath('tray.ico') || resolveIconPath('tray-icon.png');
+  const trayPath = process.platform === 'darwin'
+    ? (resolveIconPath('tray-mac.png') || resolveIconPath('tray-icon.png'))
+    : (resolveIconPath('tray.ico') || resolveIconPath('tray-icon.png'));
   if (trayPath && typeof nativeImage.createFromPath === 'function') {
     const icon = nativeImage.createFromPath(trayPath);
     if (icon && (typeof icon.isEmpty !== 'function' || !icon.isEmpty())) {
@@ -161,7 +166,12 @@ function createPetWindow() {
 
   mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
   mainWindow.setIgnoreMouseEvents(true, { forward: true });
-  mainWindow.setVisibleOnAllWorkspaces(true);
+  if (process.platform === 'darwin') {
+    mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
+    if (typeof mainWindow.setAlwaysOnTop === 'function') mainWindow.setAlwaysOnTop(true, 'floating');
+  } else {
+    mainWindow.setVisibleOnAllWorkspaces(true);
+  }
   mainWindow.on('closed', () => { mainWindow = null; });
 }
 
@@ -309,8 +319,8 @@ ipcMain.handle('select-display', (_event, id) => {
   placeOnDisplay(); savePreferences(); return displayState();
 });
 ipcMain.handle('auto-start', (_event, enabled) => {
-  if (typeof enabled === 'boolean') app.setLoginItemSettings({ openAtLogin: enabled, path: process.execPath });
-  return app.getLoginItemSettings({ path: process.execPath }).openAtLogin;
+  if (typeof enabled === 'boolean') app.setLoginItemSettings({ openAtLogin: enabled, ...loginItemQuery() });
+  return app.getLoginItemSettings(loginItemQuery()).openAtLogin;
 });
 
 
@@ -332,14 +342,12 @@ ipcMain.on('set-focusable', (_event, focusable) => {
 ipcMain.on('set-auto-start', (_event, enabled) => {
   app.setLoginItemSettings({
     openAtLogin: !!enabled,
-    path: process.execPath,
+    ...loginItemQuery(),
   });
 });
 
 ipcMain.handle('get-auto-start', () => {
-  return app.getLoginItemSettings({
-    path: process.execPath,
-  }).openAtLogin;
+  return app.getLoginItemSettings(loginItemQuery()).openAtLogin;
 });
 
 ipcMain.on('set-language', (_event, language) => {
@@ -356,6 +364,9 @@ ipcMain.on('quit-app', () => {
 // --- App Lifecycle ---
 
 app.whenReady().then(() => {
+  if (process.platform === 'darwin' && app.dock && typeof app.dock.hide === 'function') {
+    app.dock.hide();
+  }
   try {
     const saved = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'preferences.json'), 'utf8'));
     if (['companion', 'reminder'].includes(saved.mode)) { currentMode = saved.mode; preferencesLoaded = true; }

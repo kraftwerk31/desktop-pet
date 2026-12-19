@@ -128,7 +128,7 @@ class PetMusic {
     document.getElementById('music-intensity-label').textContent = s[1];
     document.getElementById('music-help').textContent = s[10];
     const index = {disabled:2,waiting:3,listening:4,paused:5,playing:6,error:7}[this.data.status] || 3;
-    const playerTag = this.data.player === 'apple' ? 'Apple Music' : this.data.player === 'netease' ? (language === 'zh-CN' ? '网易云音乐' : 'NetEase Music') : '';
+    const playerTag = this.data.player === 'apple' ? 'Apple Music' : this.data.player === 'spotify' ? 'Spotify' : this.data.player === 'netease' ? (language === 'zh-CN' ? '网易云音乐' : 'NetEase Music') : '';
     const extra = this.data.enabled && ['playing','paused','listening'].includes(this.data.status) ? ' · '+(playerTag || s[this.data.source==='smtc'?8:9]) : '';
     const status = s[index] + extra;
     const el = document.getElementById('music-status'); if (el.textContent !== status) el.textContent=status;
