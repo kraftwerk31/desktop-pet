@@ -32,6 +32,7 @@
   "build": {
     "appId": "com.desktoppet.music",
     "productName": "Desktop Pet Music",
+    "afterAllArtifactBuild": "scripts/publish-portable.cjs",
     "directories": {
       "output": "dist"
     },

@@ -1,6 +1,7 @@
 node_modules/
 dist/
 out/
+/build/portable-staging.local
 .DS_Store
 *.log
 Thumbs.db
