@@ -30,13 +30,13 @@ jobs:
         run: npm test
 
       - name: Build Windows portable EXE
-        run: npm run build:native && npx electron-builder --win portable -c.artifactName=Desktop-Pet-Music.exe
+        run: npm run build:native && npx electron-builder --win portable -c.artifactName=CatOnWatch.exe
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-pet-music-windows
-          path: dist/Desktop-Pet-Music.exe
+          name: catonwatch-windows
+          path: dist/CatOnWatch.exe
 
   build-macos:
     name: Build macOS DMG (Apple Silicon & Intel)
@@ -65,8 +65,8 @@ jobs:
       - name: Upload macOS artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: desktop-pet-music-macos
-          path: dist/Desktop-Pet-Music-mac-*.dmg
+          name: catonwatch-macos
+          path: dist/CatOnWatch-mac-*.dmg
 
   publish-release:
     name: Publish GitHub Release
@@ -86,9 +86,9 @@ jobs:
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Desktop Pet Music ${{ github.ref_name }}
+          name: 有猫管着 · CatOnWatch ${{ github.ref_name }}
           body_path: docs/RELEASE_NOTES.md
           fail_on_unmatched_files: false
           files: |
-            release-files/Desktop-Pet-Music.exe
-            release-files/Desktop-Pet-Music-mac-*.dmg
+            release-files/CatOnWatch.exe
+            release-files/CatOnWatch-mac-*.dmg

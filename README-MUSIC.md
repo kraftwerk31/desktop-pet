@@ -1,6 +1,6 @@
-# 桌面宠物 · 音乐联动技术说明（Windows & macOS）
+# 有猫管着 · CatOnWatch — 音乐联动技术说明（Windows & macOS）
 
-本版本为 `desktop-pet-music` 独立分支/目录，使用独立应用名称与存档目录（Windows `%APPDATA%\desktop-pet-music`，macOS `~/Library/Application Support/desktop-pet-music`），不覆盖原版设置。
+本应用原名 `desktop-pet-music`，现已更名为 **有猫管着 · CatOnWatch**。为兼容旧版用户数据，底层存档目录保持不变（Windows `%APPDATA%\desktop-pet-music`，macOS `~/Library/Application Support/desktop-pet-music`），升级后自动保留原有设置与成长记录。
 
 ## macOS 音乐联动说明
 - 原生支持 **Apple Music (`Music.app`)** 与 **Spotify** 播放状态检测，通过 macOS `osascript` 只读查询已运行播放器的 `player state`（绝不自动启动未打开的播放器、不使用麦克风、不采集录音）。
@@ -9,7 +9,7 @@
 
 ## Windows 使用说明
 
-1. 双击 `dist\Desktop-Pet-Music.exe` 启动应用。
+1. 双击 `dist\CatOnWatch.exe` 启动应用。
 2. 在「陪伴模式」下，打开 Windows 端 **网易云音乐** 或 **Apple Music / iTunes** 播放音乐（首次启动请等猫咪的欢迎动画结束）。
 3. 设置中的「跟随音乐舞动」默认开启，可自由调节舞动幅度；不同性格的小猫拥有不同的律动风格与幅度。
 4. 推荐在网易云设置中开启 **「SMTC（系统媒体传输控制）」**（Apple Music Windows 客户端原生支持 SMTC）。启用后暂停/继续、双播放器自动切换更精准；未开启时，程序会通过进程声音自动判断，持续静音约 1.1 秒后停止舞动。
@@ -38,7 +38,7 @@ npm run build:portable
 ```
 
 - `tests/native-audio.cjs` 会播放约 3 秒低音测试信号，用于验证真实音频捕获、间隔静音和进程隔离（不保存任何采集声音）。
-- `build-native.cjs` 直接调用 Windows 自带的 .NET Framework C# 编译器，无需安装 .NET SDK。构建输出为 `dist\Desktop-Pet-Music.exe`，原生辅助程序和媒体状态脚本打包在 `resources/native` 中。
+- `build-native.cjs` 直接调用 Windows 自带的 .NET Framework C# 编译器，无需安装 .NET SDK。构建输出为 `dist\CatOnWatch.exe`，原生辅助程序和媒体状态脚本打包在 `resources/native` 中。
 
 ## 核心实现入口
 

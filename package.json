@@ -1,7 +1,7 @@
 {
-  "name": "desktop-pet-music",
-  "version": "0.5.0",
-  "description": "跟随网易云音乐与 Apple Music 舞动的桌面宠物（支持 Windows & macOS）",
+  "name": "cat-on-watch",
+  "version": "0.6.0",
+  "description": "有猫管着 (CatOnWatch) — 跟随网易云音乐、Apple Music 与 Spotify 律动、温柔催你喝水与起身的桌面小猫（支持 Windows & macOS）",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
@@ -10,12 +10,13 @@
     "test": "node --test tests/*.test.js",
     "test:ui": "electron tests/electron-smoke.cjs",
     "build:local": "electron-builder --win -c.win.signAndEditExecutable=false -c.electronDist=node_modules/electron/dist",
-    "build:portable": "npm run build:native && electron-builder --win portable -c.win.signAndEditExecutable=false -c.electronDist=node_modules/electron/dist -c.artifactName=Desktop-Pet-Music.exe",
+    "build:portable": "npm run build:native && electron-builder --win portable -c.win.signAndEditExecutable=false -c.electronDist=node_modules/electron/dist -c.artifactName=CatOnWatch.exe",
     "build:mac": "electron-builder --mac",
     "package:test": "npm test && npm run test:ui && npm run build:portable",
     "build:native": "node build-native.cjs"
   },
   "keywords": [
+    "cat-on-watch",
     "desktop-pet",
     "focus",
     "companion",
@@ -30,8 +31,8 @@
     "electron-builder": "^26.8.1"
   },
   "build": {
-    "appId": "com.desktoppet.music",
-    "productName": "Desktop Pet Music",
+    "appId": "com.catonwatch.app",
+    "productName": "CatOnWatch",
     "afterAllArtifactBuild": "scripts/publish-portable.cjs",
     "directories": {
       "output": "dist"
@@ -68,13 +69,13 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Desktop Pet Music"
+      "shortcutName": "CatOnWatch"
     },
     "mac": {
       "icon": "build/icon.icns",
       "category": "public.app-category.lifestyle",
       "identity": null,
-      "artifactName": "Desktop-Pet-Music-mac-${arch}.${ext}",
+      "artifactName": "CatOnWatch-mac-${arch}.${ext}",
       "target": [
         {
           "target": "dmg",
@@ -86,11 +87,11 @@
       ],
       "extendInfo": {
         "LSUIElement": true,
-        "NSAppleEventsUsageDescription": "Desktop Pet Music checks whether Apple Music or Spotify is playing so your desktop cat can dance along."
+        "NSAppleEventsUsageDescription": "CatOnWatch checks whether Apple Music or Spotify is playing so your desktop cat can dance along."
       }
     },
     "dmg": {
-      "title": "Desktop Pet Music",
+      "title": "CatOnWatch",
       "sign": false,
       "writeUpdateInfo": false,
       "contents": [
@@ -98,6 +99,6 @@
         { "x": 400, "y": 180, "type": "link", "path": "/Applications" }
       ]
     },
-    "artifactName": "Desktop-Pet-Music-Setup-${version}.${ext}"
+    "artifactName": "CatOnWatch-Setup-${version}.${ext}"
   }
 }

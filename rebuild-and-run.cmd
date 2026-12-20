@@ -7,5 +7,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-start "" "%~dp0dist\Desktop-Pet-Music.exe"
+start "" "%~dp0dist\CatOnWatch.exe"
 endlocal

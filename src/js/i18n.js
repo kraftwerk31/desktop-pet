@@ -9,7 +9,7 @@
 
   var UI = {
     'zh-CN': {
-      appTitle: '桌面宠物 - 你的小伙伴',
+      appTitle: '有猫管着 · CatOnWatch',
       closeTitle: '再见~',
       settings: '设置',
       language: '语言',
@@ -48,7 +48,7 @@
       },
     },
     en: {
-      appTitle: 'Desktop Pet - Your little companion',
+      appTitle: 'CatOnWatch - Your desktop cat on watch',
       closeTitle: 'Bye~',
       settings: 'Settings',
       language: 'Language',
@@ -87,7 +87,7 @@
       },
     },
     ja: {
-      appTitle: 'デスクトップペット - 小さな相棒',
+      appTitle: 'CatOnWatch - 猫が見守り中',
       closeTitle: 'またね~',
       settings: '設定',
       language: '言語',
@@ -126,7 +126,7 @@
       },
     },
     es: {
-      appTitle: 'Mascota de escritorio - Tu pequeña compañía',
+      appTitle: 'CatOnWatch - Tu gato de escritorio',
       closeTitle: 'Adiós~',
       settings: 'Ajustes',
       language: 'Idioma',

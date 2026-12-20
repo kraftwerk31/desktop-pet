@@ -20,7 +20,7 @@ async function replaceArtifact(pendingLink, artifact) {
 module.exports = async ({ artifactPaths }) => {
   if (process.platform !== 'win32') return [];
 
-  const artifact = artifactPaths.find(file => path.basename(file) === 'Desktop-Pet-Music.exe');
+  const artifact = artifactPaths.find(file => path.basename(file) === 'CatOnWatch.exe');
   if (!artifact) return [];
 
   const config = path.join(__dirname, '..', 'build', 'portable-staging.local');

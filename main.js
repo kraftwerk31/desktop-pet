@@ -60,7 +60,7 @@ function checkSystemIdle() {
 
 const TRAY_I18N = {
   'zh-CN': {
-    title: '♫ 桌面宠物 · 音乐版',
+    title: '🐾 有猫管着 · CatOnWatch',
     pause: '⏸ 暂停',
     resume: '▶ 恢复',
     companion: '🐾 陪伴模式',
@@ -69,10 +69,10 @@ const TRAY_I18N = {
     stats: '📊 打卡',
     laser: '🪶 逗猫棒',
     quit: '👋 再见~',
-    tooltip: '桌面宠物 · 音乐版',
+    tooltip: '有猫管着 · 陪你听歌、管你喝水的桌面小猫',
   },
   en: {
-    title: '🐾 Desktop Pet',
+    title: '🐾 CatOnWatch',
     pause: '⏸ Pause',
     resume: '▶ Resume',
     companion: '🐾 Companion mode',
@@ -81,10 +81,10 @@ const TRAY_I18N = {
     stats: '📊 Check-in',
     laser: '🪶 Feather wand',
     quit: '👋 Bye~',
-    tooltip: 'Desktop Pet - Your little companion',
+    tooltip: 'CatOnWatch - Your music-grooving desktop cat',
   },
   ja: {
-    title: '🐾 デスクトップペット',
+    title: '🐾 CatOnWatch · 猫が見守り中',
     pause: '⏸ 一時停止',
     resume: '▶ 再開',
     companion: '🐾 相棒モード',
@@ -93,10 +93,10 @@ const TRAY_I18N = {
     stats: '📊 記録',
     laser: '🪶 猫じゃらし',
     quit: '👋 またね~',
-    tooltip: 'デスクトップペット - 小さな相棒',
+    tooltip: 'CatOnWatch - 音楽と一緒にくつろぐデスクトップ猫',
   },
   es: {
-    title: '🐾 Mascota de escritorio',
+    title: '🐾 CatOnWatch',
     pause: '⏸ Pausar',
     resume: '▶ Reanudar',
     companion: '🐾 Modo compañía',
@@ -105,7 +105,7 @@ const TRAY_I18N = {
     stats: '📊 Registro',
     laser: '🪶 Varita para gato',
     quit: '👋 Adiós~',
-    tooltip: 'Mascota de escritorio - Tu pequeña compañía',
+    tooltip: 'CatOnWatch - Tu gato de escritorio con música',
   },
 };
 
