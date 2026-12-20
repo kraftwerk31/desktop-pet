@@ -2,7 +2,7 @@
 
 > **English** · [中文说明](#中文说明)
 
-A real-cat desktop companion built by a landscape architect via **Vibe Coding**—grooving quietly to your music while gently reminding you to hydrate and stretch during long screen sessions.
+A real-cat desktop companion built via **Vibe Coding** for long desk-work sessions—grooving quietly to your music while gently reminding you to hydrate and stretch.
 
 ### ✨ What's New in v0.5.0
 - **🎵 Live Music Reactivity (Windows & macOS)**
@@ -29,7 +29,7 @@ A real-cat desktop companion built by a landscape architect via **Vibe Coding**�
 
 ## 中文说明
 
-> 不会写代码的景观设计师，靠 **Vibe Coding** 做出的一只会陪你听歌、也会温柔催你喝水和起身的真实桌面小猫。
+> 因为工作性质长期久坐电脑前，靠 **Vibe Coding** 做出的一只会陪你听歌、也会温柔催你喝水和起身的真实桌面小猫。
 
 ### ✨ v0.5.0 核心更新
 - **🎵 跨平台音乐实时律动（Windows & macOS）**

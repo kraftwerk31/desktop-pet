@@ -11,7 +11,7 @@
 [![Download Windows & macOS](https://img.shields.io/badge/Download-Windows%20%26%20macOS%20v0.5.0-D4A574?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/kraftwerk31/desktop-pet/releases/latest)
 [![Music Support](https://img.shields.io/badge/Music-网易云音乐%20%7C%20Apple%20Music%20%7C%20Spotify-E5989B?style=for-the-badge)](README-MUSIC.md)
 [![Languages](https://img.shields.io/badge/i18n-中文%20%7C%20EN%20%7C%20日本語%20%7C%20ES-4A3F35?style=for-the-badge)](#四语支持与性格系统)
-[![License: MIT](https://img.shields.io/badge/License-MIT-8B7E72?style=for-the-badge)](package.json)
+[![License: MIT](https://img.shields.io/badge/License-MIT-8B7E72?style=for-the-badge)](LICENSE)
 
 [中文介绍](#为什么做这只小猫) · [快速下载使用](#一分钟上手免安装) · [音乐联动原理](README-MUSIC.md) · [English Overview](#english-overview)
 
@@ -21,17 +21,15 @@
 
 ## 为什么做这只小猫
 
-我是一名景观设计师，并不会写代码。
-
-画图、改方案、做汇报的时候，经常在电脑前一坐就是三四个小时——水杯就在手边却一口没喝，肩膀僵硬到发酸才发现天已经黑了。市面上的番茄钟和健康提醒太像冷冰冰的闹钟，弹出来只会让人烦躁地一键关掉。
+因为工作性质需要长期面对电脑，经常一坐就是三四个小时——水杯就在手边却一口没喝，肩膀僵硬到发酸才发现天已经黑了。市面上的番茄钟和健康提醒太像冷冰冰的闹钟，弹出来只会让人烦躁地一键关掉。
 
 于是我靠 **Vibe Coding**，给自己“养”了一只活在桌面上的小猫：
 
 - **你专心做事时**，它在屏幕角落安静散步、打哈欠、晒太阳；
-- **你打开歌单时**，不管是 **网易云音乐** 还是 **Apple Music**，它会听懂音乐的起伏与低频鼓点，悄悄跟着节拍摇摆、轻跳；
+- **你打开歌单时**，不管是 **网易云音乐** 还是 **Apple Music**，它会听懂音乐的起伏与节拍，悄悄跟着节奏摇摆、点头；
 - **你久坐太久时**，它会把毛茸茸的大头凑过来催你喝口水，或者在屏幕前踱步催你站起来伸个懒腰——如果你实在忙得抽不开身，跳过也不会掉心情，它只会缩回角落说一句：“没关系，你先忙，一抬头我都在。”
 
-希望这只最初只为陪伴我画图的小猫，也能在漫长的屏幕时光里，陪你听完下一首歌。
+希望这只最初只为陪伴我对抗久坐的小猫，也能在漫长的屏幕时光里，陪你听完下一首歌。
 
 ---
 
@@ -111,7 +109,7 @@ npm run build:mac         # macOS：打包 Apple Silicon (arm64) + Intel (x64) D
 
 ## English Overview
 
-Hi! I'm a landscape architect who doesn't know how to code—I built **Desktop Pet Music** entirely through **Vibe Coding** because I kept forgetting to drink water and stand up during long design sessions.
+Because my daily work involves long hours of sitting in front of a computer, I built **Desktop Pet Music** through **Vibe Coding** to gently remind myself to drink water and stand up during long work sessions.
 
 Instead of another cold Pomodoro alarm, it puts an expressive real-cat companion right on your **Windows or macOS** desktop:
 
