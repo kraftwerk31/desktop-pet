@@ -533,14 +533,18 @@ class PetEngine {
     this._updateDragSway?.(e.clientX);
     if (!this._dragRaf) {
       this._dragRaf = requestAnimationFrame(() => {
-        this.container.style.left = this._pendingDragX + 'px';
-        this.container.style.top = this._pendingDragY + 'px';
-        this.container.style.bottom = 'auto';
-        this.x = this._pendingDragX;
-        this.y = this._pendingDragY;
         this._dragRaf = null;
+        this._applyDragPosition();
       });
     }
+  }
+
+  _applyDragPosition() {
+    this.x = this._pendingDragX;
+    this.y = this._pendingDragY;
+    this.container.style.left = this.x + 'px';
+    this.container.style.top = this.y + 'px';
+    this.container.style.bottom = 'auto';
   }
 
   endDrag() {
@@ -549,6 +553,7 @@ class PetEngine {
     if (this._dragRaf) {
       cancelAnimationFrame(this._dragRaf);
       this._dragRaf = null;
+      this._applyDragPosition();
     }
     if (this.dragMoved) {
       this._lastInteractionTime = Date.now();
@@ -764,13 +769,16 @@ class PetEngine {
   // ========== EVENTS ==========
 
   bindEvents() {
-    this.character.addEventListener('mousedown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
+    this.character.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
       this.startDrag(e);
+      if (this.isDragging) this.character.setPointerCapture(e.pointerId);
+      e.preventDefault();
+    });
+    window.addEventListener('pointermove', (e) => {
+      this.onDrag(e);
     });
     window.addEventListener('mousemove', (e) => {
-      this.onDrag(e);
       this._mouseX = e.clientX;
       this._mouseY = e.clientY;
       if (!this._proximityRAF && this.mode === 'companion') {
@@ -788,7 +796,9 @@ class PetEngine {
         this._proximityRAF = null;
       }
     });
-    window.addEventListener('mouseup', () => { this.endDrag(); });
+    this.character.addEventListener('pointerup', () => this.endDrag());
+    this.character.addEventListener('pointercancel', () => this.endDrag());
+    this.character.addEventListener('lostpointercapture', () => this.endDrag());
 
     this.character.addEventListener('click', (e) => {
       if (this.dragMoved) {
@@ -806,13 +816,6 @@ class PetEngine {
         this._playFarewell();
       });
     }
-
-    this.container.addEventListener('mouseenter', () => {
-      window.petAPI.setIgnoreMouseEvents(false);
-    });
-    this.container.addEventListener('mouseleave', () => {
-      window.petAPI.setIgnoreMouseEvents(true);
-    });
 
     var resizeTimer;
     window.addEventListener('resize', () => {

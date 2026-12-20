@@ -190,28 +190,64 @@
   refreshLocalizedText();
   refreshStats();
 
-  // Refresh stats when settings panel opens
-  window.petAPI.onOpenSettings(function () {
-    refreshLocalizedText();
-    refreshStats();
-  });
+  // Use one hit test for the pet, panels, and the laser toy, including overlapping controls.
+  const interactive = '#pet-character, #pet-close, #settings-panel:not(.hidden), #reminder-actions:not(.hidden), #laser-stage:not(.hidden)';
+  let cursor = null;
+  let ignoresMouse = true;
+  let pointerHeld = false;
+  function updateMouseInput() {
+    const target = cursor && document.elementFromPoint(cursor.x, cursor.y);
+    const ignore = !(pointerHeld || pet.isDragging || target?.closest(interactive));
+    if (ignore !== ignoresMouse) {
+      ignoresMouse = ignore;
+      window.petAPI.setIgnoreMouseEvents(ignore);
+    }
+  }
+  function updateCursor(point) {
+    cursor = point;
+    updateMouseInput();
+  }
+  if (window.petAPI.onCursorPosition) {
+    // Windows forwarding can stop when the foreground app runs at a higher integrity level.
+    window.petAPI.onCursorPosition(updateCursor);
+  } else {
+    document.addEventListener('mousemove', (event) => updateCursor({ x: event.clientX, y: event.clientY }));
+    document.documentElement.addEventListener('mouseleave', () => updateCursor(null));
+    // A panel can open or close without a mouse event.
+    const observer = new MutationObserver(updateMouseInput);
+    for (const area of [container, settingsPanel, document.getElementById('reminder-actions'), document.getElementById('laser-stage')]) {
+      observer.observe(area, { attributes: true, attributeFilter: ['class', 'style'] });
+    }
+  }
+  document.addEventListener('pointerdown', (event) => {
+    if (event.button === 0 && event.target.closest(interactive)) pointerHeld = true;
+  }, true);
+  function releasePointer() {
+    pointerHeld = false;
+    updateMouseInput();
+  }
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
+  window.addEventListener('blur', releasePointer);
 
   // --- Settings Panel: Open / Close ---
-
-  settingsPanel.addEventListener('mouseenter', function () {
-    window.petAPI.setIgnoreMouseEvents(false);
-  });
-  settingsPanel.addEventListener('mouseleave', function () {
-    window.petAPI.setIgnoreMouseEvents(true);
-  });
-
+  function openSettings() {
+    settingsPanel.classList.remove('hidden');
+    window.petAPI.setFocusable(true);
+    refreshLocalizedText();
+    refreshStats();
+  }
   function closeSettings() {
     settingsPanel.classList.add('hidden');
-    window.petAPI.setIgnoreMouseEvents(true);
     window.petAPI.setFocusable(false);
     refreshLocalizedText();
     refreshStats();
   }
+
+  character.addEventListener('contextmenu', (event) => {
+    event.preventDefault();
+    openSettings();
+  });
 
   if (settingsClose) {
     settingsClose.addEventListener('click', closeSettings);
@@ -310,13 +346,7 @@
     });
   }
 
-  // --- IPC: Open settings from tray ---
-  window.petAPI.onOpenSettings(function () {
-    settingsPanel.classList.remove('hidden');
-    window.petAPI.setFocusable(true);
-    refreshLocalizedText();
-    refreshStats();
-  });
+  window.petAPI.onOpenSettings(openSettings);
 
   // --- IPC: Show stats from tray "打卡" ---
   window.petAPI.onShowStats(function () {
@@ -380,8 +410,6 @@
     const action = event.target.closest('[data-reminder-action]');
     if (action) { event.stopPropagation(); pet.resolveReminder(action.dataset.reminderAction); refreshStats(); }
   });
-  pet._reminderActions.addEventListener('mouseenter', () => window.petAPI.setIgnoreMouseEvents(false));
-  pet._reminderActions.addEventListener('mouseleave', () => window.petAPI.setIgnoreMouseEvents(true));
   const lock = document.getElementById('position-lock');
   lock.checked = pet.positionLocked;
   function savePosition() { saveSettings({ positionLocked: pet.positionLocked, petPosition: { x: pet.x, y: pet.y } }); }
@@ -394,7 +422,7 @@
     }
     savePosition();
   });
-  window.addEventListener('mouseup', () => { if (pet.positionLocked) savePosition(); });
+  window.addEventListener('pointerup', () => { if (pet.positionLocked) savePosition(); });
   const size = document.getElementById('pet-size');
   size.value = pet.petScale * 100;
   document.getElementById('size-value').textContent = size.value + '%';

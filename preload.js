@@ -18,6 +18,9 @@ contextBridge.exposeInMainWorld('petAPI', {
   onResume: (callback) => ipcRenderer.on('system-resume', () => callback()),
   onUserReturnedFromIdle: (callback) => ipcRenderer.on('user-returned-from-idle', (_event, data) => callback(data)),
   onStartLaserToy: (callback) => ipcRenderer.on('start-laser-toy', () => callback()),
+  ...(process.platform === 'win32' && {
+    onCursorPosition: (callback) => ipcRenderer.on('pet-cursor', (_event, point) => callback(point)),
+  }),
   // Renderer → Main
   setIgnoreMouseEvents: (ignore) => ipcRenderer.send('set-ignore-mouse-events', ignore),
   setFocusable: (focusable) => ipcRenderer.send('set-focusable', focusable),

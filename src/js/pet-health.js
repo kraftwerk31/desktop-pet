@@ -98,7 +98,6 @@
       this.setState('idle');
       this.scheduleNextAction(); this._startSeekAttention();
       this._setTimer('reminderQueue', () => this._flushReminders(), 800);
-      window.petAPI?.setIgnoreMouseEvents?.(true);
     };
     const closeAfter = () => {
       this.hideBubble();

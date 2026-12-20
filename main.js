@@ -18,10 +18,14 @@ function loginItemQuery() {
 function displayState() {
   return { mode: currentMode, displayId: selectedDisplay, autoStart: app.getLoginItemSettings(loginItemQuery()).openAtLogin, displays: screen.getAllDisplays().map((d, i) => ({ id: d.id, label: d.label || ('显示器 ' + (i + 1)) })) };
 }
-function placeOnDisplay() {
+function selectedWorkArea() {
   const display = screen.getAllDisplays().find(d => d.id === selectedDisplay) || screen.getPrimaryDisplay();
   selectedDisplay = display.id;
-  if (mainWindow) mainWindow.setBounds(display.workArea);
+  return display.workArea;
+}
+function placeOnDisplay() {
+  const area = selectedWorkArea();
+  if (mainWindow) mainWindow.setBounds(area);
 }
 
 
@@ -29,6 +33,7 @@ function placeOnDisplay() {
 
 let mainWindow = null;
 let tray = null;
+const pollWindowsCursor = process.platform === 'win32';
 let isPaused = false;
 let currentMode = 'companion';
 let currentLanguage = 'zh-CN';
@@ -122,30 +127,45 @@ function resolveIconPath(fileName) {
   return null;
 }
 
-// Tray icon: high-DPI warm-latte layered cow cat (macOS Retina menu bar PNG / Windows multi-size ICO)
 function createTrayIcon() {
-  const trayPath = process.platform === 'darwin'
-    ? (resolveIconPath('tray-mac.png') || resolveIconPath('tray-icon.png'))
-    : (resolveIconPath('tray.ico') || resolveIconPath('tray-icon.png'));
-  if (trayPath && typeof nativeImage.createFromPath === 'function') {
+  const candidates = process.platform === 'darwin'
+    ? ['tray-mac.png', 'tray-icon.png']
+    : process.platform === 'win32'
+      ? ['tray.ico', 'tray-icon.png']
+      : ['tray-icon.png'];
+  for (const name of candidates) {
+    const trayPath = resolveIconPath(name);
+    if (!trayPath) continue;
+    // Loading by path keeps the ICO sizes on Windows and the @2x PNG on macOS.
     const icon = nativeImage.createFromPath(trayPath);
-    if (icon && (typeof icon.isEmpty !== 'function' || !icon.isEmpty())) {
-      return icon;
-    }
+    if (!icon.isEmpty()) return icon;
   }
+  throw new Error('No valid tray icon in the application assets');
+}
 
-  // Fallback minimal buffer for headless unit-test mocks
-  const size = 16;
-  const pixels = Buffer.alloc(size * size * 4, 0);
-  return nativeImage.createFromBuffer(pixels, {
-    width: size,
-    height: size,
-    scaleFactor: 1.0,
-  });
+function trackWindowsCursor(win) {
+  let wasInside = false;
+  const timer = setInterval(() => {
+    if (!win.isVisible()) return;
+    const cursor = screen.getCursorScreenPoint();
+    const bounds = win.getContentBounds();
+    // Both APIs return DIP coordinates on Windows, even on a scaled secondary display.
+    const x = cursor.x - bounds.x;
+    const y = cursor.y - bounds.y;
+    const inside = x >= 0 && y >= 0 && x < bounds.width && y < bounds.height;
+    if (inside) {
+      const zoom = win.webContents.getZoomFactor();
+      win.webContents.send('pet-cursor', { x: x / zoom, y: y / zoom });
+    } else if (wasInside) {
+      win.webContents.send('pet-cursor', null);
+    }
+    wasInside = inside;
+  }, 16);
+  win.once('closed', () => clearInterval(timer));
 }
 
 function createPetWindow() {
-  const area = screen.getPrimaryDisplay().workArea;
+  const area = selectedWorkArea();
   const windowIcon = resolveIconPath('app-icon.png') || resolveIconPath('icon.ico');
   mainWindow = new BrowserWindow({
     ...area,
@@ -164,8 +184,8 @@ function createPetWindow() {
     },
   });
 
-  mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
   mainWindow.setIgnoreMouseEvents(true, { forward: true });
+  if (pollWindowsCursor) trackWindowsCursor(mainWindow);
   if (process.platform === 'darwin') {
     mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
     if (typeof mainWindow.setAlwaysOnTop === 'function') mainWindow.setAlwaysOnTop(true, 'floating');
@@ -173,6 +193,7 @@ function createPetWindow() {
     mainWindow.setVisibleOnAllWorkspaces(true);
   }
   mainWindow.on('closed', () => { mainWindow = null; });
+  mainWindow.loadFile(path.join(__dirname, 'src', 'index.html'));
 }
 
 function buildTrayMenu() {
@@ -326,14 +347,14 @@ ipcMain.handle('auto-start', (_event, enabled) => {
 
 
 
-ipcMain.on('set-ignore-mouse-events', (_event, ignore) => {
-  if (mainWindow) {
+ipcMain.on('set-ignore-mouse-events', (event, ignore) => {
+  if (event.sender === mainWindow?.webContents && typeof ignore === 'boolean') {
     mainWindow.setIgnoreMouseEvents(ignore, { forward: true });
   }
 });
 
-ipcMain.on('set-focusable', (_event, focusable) => {
-  if (mainWindow) {
+ipcMain.on('set-focusable', (event, focusable) => {
+  if (event.sender === mainWindow?.webContents && typeof focusable === 'boolean') {
     mainWindow.setFocusable(focusable);
     if (focusable) mainWindow.focus();
   }
@@ -368,14 +389,26 @@ app.whenReady().then(() => {
     app.dock.hide();
   }
   try {
-    const saved = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'preferences.json'), 'utf8'));
+    const rawPrefs = fs.readFileSync(path.join(app.getPath('userData'), 'preferences.json'), 'utf8').replace(/^\uFEFF/, '');
+    const saved = JSON.parse(rawPrefs);
     if (['companion', 'reminder'].includes(saved.mode)) { currentMode = saved.mode; preferencesLoaded = true; }
     selectedDisplay = saved.displayId;
     musicEnabled = saved.musicEnabled !== false;
   } catch { /* First launch or invalid preferences: safe defaults. */ }
+  try {
+    tray = new Tray(createTrayIcon());
+    updateTray();
+    tray.on('double-click', () => {
+      isPaused = !isPaused;
+      if (mainWindow) mainWindow.webContents.send('toggle-pause', isPaused);
+      updateTray();
+    });
+  } catch (error) {
+    console.error('Could not create the system tray icon:', error);
+  }
+
   createPetWindow();
   music.configure(musicEnabled);
-  placeOnDisplay();
   for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) {
     screen.on(event, () => {
       placeOnDisplay(); savePreferences();
@@ -387,17 +420,6 @@ app.whenReady().then(() => {
   if (typeof powerMonitor.getSystemIdleTime === 'function') {
     idlePollTimer = setInterval(checkSystemIdle, 30000);
   }
-
-
-  tray = new Tray(createTrayIcon());
-  updateTray();
-
-  // Double-click tray to toggle pause
-  tray.on('double-click', () => {
-    isPaused = !isPaused;
-    if (mainWindow) mainWindow.webContents.send('toggle-pause', isPaused);
-    updateTray();
-  });
 });
 
 app.on('window-all-closed', () => {

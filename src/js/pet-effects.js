@@ -224,7 +224,6 @@
       dot.style.left = this._laserTargetX + 'px';
       dot.style.top = this._laserTargetY + 'px';
     }
-    window.petAPI?.setIgnoreMouseEvents?.(false);
     window.petAPI?.setFocusable?.(true);
 
     let prevWandX = this._laserTargetX;
@@ -312,7 +311,6 @@
 
     const stage = typeof document !== 'undefined' ? document.getElementById('laser-stage') : null;
     if (stage) stage.classList.add('hidden');
-    window.petAPI?.setIgnoreMouseEvents?.(true);
     window.petAPI?.setFocusable?.(false);
 
     if (!silent && !this.activeReminder && !this.isPaused && !this.isQuiet()) {
