@@ -2,6 +2,14 @@
 
 > **English** · [中文说明](#中文说明)
 
+### Windows 下载与首次运行
+
+<!-- WINDOWS_DOWNLOAD_LINK -->
+
+这是未签名的便携版，下载后双击即可运行（推荐 Windows 11）。如果首次打开时出现「Windows 已保护你的电脑」，请先确认文件来自本发布页，再依次点击 **更多信息 → 仍要运行**。
+
+Unsigned portable EXE. Double-click to run (Windows 11 recommended). If SmartScreen shows “Windows protected your PC” on first launch, verify that you downloaded the file from this release, then select **More info → Run anyway**.
+
 Formerly **Desktop Pet Music** — now officially renamed **CatOnWatch (有猫管着)**. A real-cat desktop companion built via **Vibe Coding** that grooves to your music and gently watches over your desk-work breaks.
 
 ### ✨ What's New in v0.6.0
@@ -20,16 +28,14 @@ Formerly **Desktop Pet Music** — now officially renamed **CatOnWatch (有猫�
   - Switch anytime between *Clingy*, *Tsundere*, *Hype Cat*, and *Drama Cat* in **English, Simplified Chinese, Japanese, and Spanish**.
   - Separate water & movement timers, *Companion* vs. *Minimal Reminder* modes, 1-hour *Quiet Mode*, multi-monitor support, and 75%–175% scaling.
 
-### 🚀 Download & Quick Start
+### 🚀 macOS Download & Quick Start
 
 | Platform | File | Notes |
 | :--- | :--- | :--- |
-| **Windows (x64)** | `CatOnWatch.exe` | Single-file portable EXE — just double-click to run (Windows 11 recommended) |
 | **macOS (Apple Silicon · M1/M2/M3/M4)** | `CatOnWatch-mac-arm64.dmg` | Drag to Applications; runs cleanly in the top menu bar |
 | **macOS (Intel)** | `CatOnWatch-mac-x64.dmg` | Drag to Applications; runs cleanly in the top menu bar |
 
 > **First-launch note (unsigned open-source build):**
-> - **Windows**: If SmartScreen appears, click **More info → Run anyway**.
 > - **macOS**: If Gatekeeper blocks first launch, run `xattr -cr "/Applications/CatOnWatch.app"` once in Terminal, then open normally. Allow Automation permission when prompted so your cat can sense Apple Music / Spotify playback.
 
 ---
@@ -37,6 +43,8 @@ Formerly **Desktop Pet Music** — now officially renamed **CatOnWatch (有猫�
 ## 中文说明
 
 > 原 **Desktop Pet Music · 桌面律动小猫** 正式更名为 **「有猫管着 · CatOnWatch」**！一只听得懂你歌单、顺便管你喝水和起身的真实桌面小猫。
+
+[Windows 下载与首次运行](#windows-下载与首次运行)
 
 ### ✨ v0.6.0 核心更新
 - **🏷️ 全新中英文品牌名：「有猫管着 · CatOnWatch」**
@@ -53,11 +61,9 @@ Formerly **Desktop Pet Music** — now officially renamed **CatOnWatch (有猫�
 - **🐾 4 种性格 × 4 种语言 · 温柔健康提醒**
   - 粘人精 / 傲娇毒舌 / 元气夸夸 / 戏精，支持中 / 英 / 日 / 西四语随时切换；喝水与久坐独立提醒、一小时安静陪伴模式、多显示器适配与 75%～175% 自由缩放。
 
-### 🚀 下载即用
-- **Windows（64 位）**：下载 `CatOnWatch.exe`，免安装双击即用（推荐 Windows 11）。
+### 🚀 macOS 下载即用
 - **macOS（M 系列芯片）**：下载 `CatOnWatch-mac-arm64.dmg`，拖入「应用程序」打开。
 - **macOS（Intel 芯片）**：下载 `CatOnWatch-mac-x64.dmg`，拖入「应用程序」打开。
 
 > **首次打开提示（开源未签名应用）：**
-> - **Windows**：如弹出 SmartScreen 提示，点「更多信息 → 仍要运行」即可。
 > - **macOS**：如提示无法验证开发者或已损坏，在终端运行一次 `xattr -cr "/Applications/CatOnWatch.app"` 即可正常打开；首次联动 Apple Music / Spotify 时允许自动化权限即可。
