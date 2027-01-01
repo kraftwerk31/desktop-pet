@@ -85,6 +85,27 @@ jobs:
           path: release-files
           merge-multiple: true
 
+      - name: Add the versioned Windows download link to release notes
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          from urllib.parse import quote
+
+          notes_path = Path("docs/RELEASE_NOTES.md")
+          windows_asset = Path("release-files/CatOnWatch.exe")
+          if windows_asset.is_file():
+              repository = f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}"
+              tag = quote(os.environ["GITHUB_REF_NAME"], safe="")
+              url = f"{repository}/releases/download/{tag}/{windows_asset.name}"
+              download = f"**[下载 CatOnWatch.exe（Windows 64 位） · Download for Windows (x64)]({url})**"
+          else:
+              download = "Windows 版请查看本页 **Assets**。 Check **Assets** for the Windows build."
+
+          notes = notes_path.read_text(encoding="utf-8")
+          notes_path.write_text(notes.replace("<!-- WINDOWS_DOWNLOAD_LINK -->", download), encoding="utf-8")
+          PY
+
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2
         with:
