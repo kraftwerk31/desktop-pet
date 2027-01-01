@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build-windows:
@@ -37,8 +37,97 @@ jobs:
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
-          name: catonwatch-windows
+          name: catonwatch-windows-build
           path: dist/CatOnWatch.exe
+          if-no-files-found: error
+          overwrite: true
+
+  sign-windows:
+    name: Sign Windows release EXE
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build-windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    environment: windows-release
+    permissions: {}
+    steps:
+      - name: Download Windows build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: catonwatch-windows-build
+          path: windows-release
+
+      - name: Prepare SSL.com CodeSignTool
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'CodeSignTool-v1.3.2-windows.zip'
+          $toolUrl = 'https://github.com/SSLcom/CodeSignTool/releases/download/v1.3.2/CodeSignTool-v1.3.2-windows.zip'
+          Invoke-WebRequest -Uri $toolUrl -OutFile $archive -TimeoutSec 180
+          $expectedHash = '4afc32e8b7f79bbe1de7e4e7049aaad4e0f754357613b9bbec0e3052f06fd36b'
+          if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expectedHash) {
+            throw 'SSL.com CodeSignTool download did not match its pinned SHA-256.'
+          }
+          Expand-Archive -LiteralPath $archive -DestinationPath (Join-Path $env:RUNNER_TEMP 'catonwatch-codesign')
+
+      - name: Sign and timestamp CatOnWatch.exe
+        shell: pwsh
+        env:
+          ESIGNER_USERNAME: ${{ secrets.ESIGNER_USERNAME }}
+          ESIGNER_PASSWORD: ${{ secrets.ESIGNER_PASSWORD }}
+          ESIGNER_CREDENTIAL_ID: ${{ secrets.ESIGNER_CREDENTIAL_ID }}
+          ESIGNER_TOTP_SECRET: ${{ secrets.ESIGNER_TOTP_SECRET }}
+        run: |
+          $required = @('ESIGNER_USERNAME', 'ESIGNER_PASSWORD', 'ESIGNER_CREDENTIAL_ID', 'ESIGNER_TOTP_SECRET')
+          $missing = $required | Where-Object {
+            [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_))
+          }
+          if ($missing) {
+            throw "Set the missing secrets in the windows-release environment: $($missing -join ', ')"
+          }
+
+          $inputFile = Join-Path $env:GITHUB_WORKSPACE 'windows-release/CatOnWatch.exe'
+          $outputDir = Join-Path $env:GITHUB_WORKSPACE 'windows-signed'
+          New-Item -ItemType Directory -Path $outputDir -Force | Out-Null
+          $java = Join-Path $env:JAVA_HOME_17_X64 'bin/java.exe'
+          $toolDir = Join-Path $env:RUNNER_TEMP 'catonwatch-codesign'
+          $toolArgs = @(
+            '-jar', 'jar/code_sign_tool-1.3.2.jar', 'sign',
+            "-username=$env:ESIGNER_USERNAME",
+            "-password=$env:ESIGNER_PASSWORD",
+            "-credential_id=$env:ESIGNER_CREDENTIAL_ID",
+            "-totp_secret=$env:ESIGNER_TOTP_SECRET",
+            "-input_file_path=$inputFile",
+            "-output_dir_path=$outputDir"
+          )
+
+          # CodeSignTool accepts credentials as arguments. Keep its output out of workflow logs.
+          Push-Location -LiteralPath $toolDir
+          try {
+            & $java @toolArgs *> $null
+            $signExitCode = $LASTEXITCODE
+          } finally {
+            Pop-Location
+          }
+          $signedExe = Join-Path $outputDir 'CatOnWatch.exe'
+          if ($signExitCode -ne 0 -or -not (Test-Path -LiteralPath $signedExe -PathType Leaf)) {
+            throw "SSL.com CodeSignTool did not produce a signed CatOnWatch.exe (exit code $signExitCode). Check the eSigner credential and enrollment."
+          }
+
+      - name: Verify Authenticode signature and timestamp
+        shell: pwsh
+        run: |
+          $signature = Get-AuthenticodeSignature -LiteralPath 'windows-signed/CatOnWatch.exe'
+          if ($signature.Status -ne 'Valid' -or -not $signature.TimeStamperCertificate) {
+            throw "CatOnWatch.exe must have a valid Authenticode signature and timestamp. Signature status: $($signature.Status)"
+          }
+
+      - name: Upload signed Windows release artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: catonwatch-windows-signed
+          path: windows-signed/CatOnWatch.exe
+          if-no-files-found: error
+          overwrite: true
 
   build-macos:
     name: Build macOS DMG (Apple Silicon & Intel)
@@ -72,18 +161,28 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    if: always() && startsWith(github.ref, 'refs/tags/v') && (needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
-    needs: [build-windows, build-macos]
+    if: always() && startsWith(github.ref, 'refs/tags/v') && (needs.sign-windows.result == 'success' || needs.build-macos.result == 'success')
+    needs: [sign-windows, build-macos]
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Download build artifacts
+      - name: Download signed Windows release artifact
+        if: needs.sign-windows.result == 'success'
         uses: actions/download-artifact@v4
         with:
+          name: catonwatch-windows-signed
           path: release-files
-          merge-multiple: true
+
+      - name: Download macOS release artifacts
+        if: needs.build-macos.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: catonwatch-macos
+          path: release-files
 
       - name: Create or update GitHub Release
         uses: softprops/action-gh-release@v2

@@ -28,8 +28,8 @@ Formerly **Desktop Pet Music** — now officially renamed **CatOnWatch (有猫�
 | **macOS (Apple Silicon · M1/M2/M3/M4)** | `CatOnWatch-mac-arm64.dmg` | Drag to Applications; runs cleanly in the top menu bar |
 | **macOS (Intel)** | `CatOnWatch-mac-x64.dmg` | Drag to Applications; runs cleanly in the top menu bar |
 
-> **First-launch note (unsigned open-source build):**
-> - **Windows**: If SmartScreen appears, click **More info → Run anyway**.
+> **First-launch notes:**
+> - **Windows**: SmartScreen may still show a warning for a new release. Check that you downloaded the EXE from this release and verify the publisher before choosing **More info → Run anyway**.
 > - **macOS**: If Gatekeeper blocks first launch, run `xattr -cr "/Applications/CatOnWatch.app"` once in Terminal, then open normally. Allow Automation permission when prompted so your cat can sense Apple Music / Spotify playback.
 
 ---
@@ -58,6 +58,6 @@ Formerly **Desktop Pet Music** — now officially renamed **CatOnWatch (有猫�
 - **macOS（M 系列芯片）**：下载 `CatOnWatch-mac-arm64.dmg`，拖入「应用程序」打开。
 - **macOS（Intel 芯片）**：下载 `CatOnWatch-mac-x64.dmg`，拖入「应用程序」打开。
 
-> **首次打开提示（开源未签名应用）：**
-> - **Windows**：如弹出 SmartScreen 提示，点「更多信息 → 仍要运行」即可。
+> **首次打开提示**
+> - **Windows**：新版本仍可能触发 SmartScreen 提示。请先确认 EXE 来自本发布页并核对发布者，再选择「更多信息 → 仍要运行」。
 > - **macOS**：如提示无法验证开发者或已损坏，在终端运行一次 `xattr -cr "/Applications/CatOnWatch.app"` 即可正常打开；首次联动 Apple Music / Spotify 时允许自动化权限即可。
